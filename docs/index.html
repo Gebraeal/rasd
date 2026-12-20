@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رصد أعمال السنة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a46c4">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="pwa.js"></script>
+<meta name="claude:search" content="تطبيق لرصد درجات أعمال السنة الأسبوعية للمدرس: تقييم وواجب ومواظبة، مع رصد الغياب اليومي، والبحث عن الطالب بالصوت أو الكتابة. يحسب المتوسطات والمجمع النهائي مع الاختبارات، وينبه للخانات الناقصة، ويطلع كشوف الدرجات والغياب كملفات PDF للطباعة. ويرتب الطلبة الأوائل في فترة ويطبع لهم شهادات تقدير. يشبه سجل رصد الدرجات الورقي في المدارس.">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0f131b);--card:light-dark(#ffffff,#171d29);--ink:light-dark(#141b2e,#e9ecf3);--mute:light-dark(#5d6680,#9aa3b8);--line:light-dark(#e2e5ee,#283246);--blue:light-dark(#1f4fd6,#86a6ff);--blue2:light-dark(#e8eeff,#1d2a4d);--red:light-dark(#d62828,#ff7070);--miss:light-dark(#ffe0e0,#4d1f24);--ok:light-dark(#127a3e,#5fd394);--okbg:light-dark(#e3f6ea,#173826);--warn:light-dark(#9a5b00,#ffc163);--warnbg:light-dark(#fff3d9,#3b2c10)}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light!important;--bg:#ffffff;--ink:#000000;--mute:#3b4358;--line:#b8bfcf;--blue:#1a46c4;--blue2:#e6edff}
+main,#dlg,#toast,nav{font-weight:600}.cert,.page{font-weight:400}
+.f,.btn,.chip,.pick{border-width:1.5px!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;overflow-x:clip;padding-bottom:76px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h2{font-size:20px;margin:18px 0 8px}h3{font-size:17px;margin:14px 0 6px}
+.mute{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff;padding:10px 14px 12px}
+header .top{display:flex;align-items:center;gap:10px}
+header h1{font-size:19px;margin:0;flex:1;line-height:1.2;white-space:nowrap}
+@media(max-width:600px){header h1{display:none}header .top{justify-content:space-between}}
+header select{background:rgba(255,255,255,.16);border:0;border-radius:10px;padding:6px 8px;color:#fff;font-size:15px}
+header select option{color:#000}
+#sync{font-size:12px;opacity:.85;white-space:nowrap}
+#bk{background:rgba(255,255,255,.16);border:0;border-radius:10px;padding:6px 10px;color:#fff;font-size:14px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;min-height:36px}
+#bk svg{width:18px;height:18px}
+@media(max-width:400px){header .top{flex-wrap:wrap;gap:6px}#bk{font-size:13px;padding:5px 8px}}
+</style>
+<header>
+ <div class="top">
+  <h1>رصد أعمال السنة</h1>
+  <select id="clsSel" aria-label="الفصل"></select>
+  <button id="bk" aria-label="نسخة احتياطية على OneDrive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8H7z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg>نسخة احتياطية</button>
+  <span id="sync">جاري التحميل…</span>
+ </div>
+</header>
+
+<style>
+main{max-width:980px;margin:0 auto;padding:12px 12px 0}
+.scr{display:none}.scr.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 13px;min-height:44px;font-size:15px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.red{color:var(--red)}
+.btn.sm{min-height:36px;padding:5px 10px;font-size:14px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap;min-height:38px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.scroll{overflow-x:auto;display:flex;gap:6px;padding-bottom:4px;scrollbar-width:thin}
+.scroll>*{flex:none}
+select.f,input.f,textarea.f{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px}
+textarea.f{width:100%;min-height:160px}
+label.l{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+</style>
+<main>
+
+<!-- ============ رصد ============ -->
+<style>
+#slotBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.pick{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-height:44px;font-weight:700;font-size:16px;cursor:pointer;white-space:nowrap}
+.pick.on{background:var(--blue2);color:var(--blue);border-color:var(--blue)}
+.pick input{width:20px;height:20px;margin:0}
+.ordi{width:30px;height:28px;text-align:center;border:1px solid var(--blue);border-radius:7px;background:var(--card);color:var(--blue);font-weight:700;font-size:16px;margin-inline-end:6px;padding:0}
+.slx{border:0;background:none;color:var(--red);font-weight:700;padding:0 6px;margin-inline-start:4px;min-height:24px;cursor:pointer}
+.slot{background:var(--blue2);color:var(--blue);border-radius:10px;padding:5px 10px;font-weight:700;font-size:14px}
+.searchbox{display:flex;gap:8px;margin-top:10px}
+.searchbox input{flex:1}
+#mic{width:52px;min-height:48px;border-radius:12px;border:0;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center}
+#mic.live{background:var(--red);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent)}}
+#heard{min-height:22px;font-size:14px;color:var(--mute);margin-top:4px}
+#gSearch{font-size:18px;font-weight:700;border:2px solid var(--blue)!important}
+#sugg{margin-top:6px;border:1.5px solid var(--blue);border-radius:12px;background:#fff;max-height:min(300px,40vh);overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+#sugg:empty{display:none}
+#sugg button{display:flex;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:start;padding:10px 12px;min-height:48px;font-size:17px;font-weight:700;color:#000}
+#sugg button:first-child{border-top:0}
+#sugg button:active,#sugg button:hover{background:var(--blue2)}
+#sugg .sn{color:var(--mute);font-size:14px;min-width:24px;text-align:center}
+#sugg mark{background:none;color:var(--blue);text-decoration:underline}
+body.typing header,body.typing nav{display:none}
+body.typing #heard:empty{min-height:0;margin:0}
+#lastBox .lr{display:flex;flex-wrap:wrap;gap:6px}
+#lastBox .lr .n{flex:0 0 28px}#lastBox .lr .nm{flex:1 1 calc(100% - 40px);font-size:18px}
+#lastBox .lr .lc{flex:1 1 60px;display:flex;flex-direction:column;gap:2px;text-align:center}
+#lastBox .lc>span{font-size:12px;line-height:1.2;color:#0d2f94;font-weight:700;min-height:2.4em;display:flex;align-items:flex-end;justify-content:center}
+#lastBox .lc .tot{min-height:44px;display:flex;align-items:center;justify-content:center}
+#lastBox .lr .lc:last-child:has(.tot){flex:0 0 60px}
+.list{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:clip}
+.lh,.lr{display:grid;align-items:center;gap:6px;padding:6px 10px}
+.lh{background:var(--blue2);font-size:13px;font-weight:700;color:var(--blue);position:sticky;top:var(--hh,56px);z-index:5}
+.lr{border-top:1px solid var(--line);min-height:52px;scroll-margin-top:calc(var(--hh,56px) + 150px)}
+.lr.hit{background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.lr .n{color:var(--mute);font-size:14px;font-weight:700;text-align:center}
+.lr .nm{font-size:16px;line-height:1.3;cursor:pointer;font-weight:700;color:#000}
+.gi{width:100%;text-align:center;border:1.5px solid #8f98ad;border-radius:9px;min-height:44px;font-size:19px;background:var(--card);font-weight:700;color:#0d2f94}
+.gi.miss{background:var(--miss);border-color:var(--red)}
+.gi.bad{border-color:var(--red);animation:shake .3s}
+.gi:disabled{background:transparent;border-style:dashed;color:var(--mute);font-weight:400;font-size:13px}
+@keyframes shake{30%{transform:translateX(3px)}60%{transform:translateX(-3px)}}
+.tot{text-align:center;color:var(--red);font-weight:700;font-size:18px}
+.ro{text-align:center;font-weight:700}
+.ro.miss{background:var(--miss);border-radius:8px;min-height:36px;display:flex;align-items:center;justify-content:center;color:var(--red);font-size:12px}
+.note{border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.note.warn{background:var(--warnbg);color:var(--warn)}
+.note.ok{background:var(--okbg);color:var(--ok)}
+</style>
+<section class="scr on" id="s-grade">
+ <div class="card">
+  <div class="row" style="flex-wrap:nowrap"><b>الأسبوع</b><select class="f" id="gWeek" style="flex:1"></select><button class="btn sm" id="gWeekOpt" aria-label="خيارات الأسبوع">⚙</button></div>
+  <div id="slotBar"></div>
+  <div class="scroll" id="tplBar" style="margin-top:8px"></div>
+  <div class="searchbox">
+   <input class="f" id="gSearch" placeholder="اكتب الاسم والدرجات: منى أحمد 18 على 5" autocomplete="off" enterkeyhint="go">
+   <button id="mic" aria-label="الرصد بالصوت"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </div>
+  <div id="sugg" role="listbox" aria-label="اقتراحات الأسماء"></div>
+  <div id="heard"></div>
+  <div id="lastBox"></div>
+ </div>
+ <div id="gWarn"></div>
+ <div class="list" id="gList"></div>
+</section>
+
+<!-- ============ غياب ============ -->
+<section class="scr" id="s-abs">
+ <div class="card">
+  <div class="row"><b>الأسبوع</b><select class="f" id="aWeek"></select></div>
+  <div class="scroll" id="dayBar" style="margin-top:10px"></div>
+  <div class="row" id="dayAct" style="margin-top:8px"></div>
+  <div class="searchbox">
+   <input class="f" id="aSearch" placeholder="اكتب اسم الغائب (أضف «بعذر» لو بعذر)" autocomplete="off" enterkeyhint="go">
+   <button id="mic2" class="btn pri" aria-label="الرصد بالصوت">🎤</button>
+  </div>
+  <div id="heard2" class="mute" style="min-height:22px;margin-top:4px"></div>
+  <div id="aLast"></div>
+ </div>
+ <div id="aInfo"></div>
+ <div class="list" id="aList"></div>
+</section>
+
+<!-- ============ الكشوف ============ -->
+<style>
+#pvNum{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:18px}
+#pvNum b{background:#12a150;color:#fff;border-radius:12px;min-width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;font-size:28px}
+.pn{background:#12a150;color:#fff;border-radius:999px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;margin-inline-end:6px;padding:0 6px}
+#pv{margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative}
+#pv .page{transform-origin:top right;position:absolute;top:0;right:0}
+</style>
+<section class="scr" id="s-sheets">
+ <div class="card">
+  <b>اختار الكشف</b>
+  <div class="scroll" id="shBar" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:10px">
+   <button class="btn pri" id="pdfSel">🖨 طباعة</button><button class="btn" id="pdfPair">ورقتين الأسابيع الحالية</button>
+  </div>
+  <div class="mute" id="pdfMsg" style="margin-top:6px"></div>
+ </div>
+ <div id="pvNum"></div>
+ <div id="pv"></div>
+</section>
+
+<!-- ============ الأوائل ============ -->
+<section class="scr" id="s-top">
+ <div class="card">
+  <b>الطلبة الأوائل في فترة</b>
+  <div class="scroll" id="monBar" style="margin-top:8px"></div>
+  <div class="grid2" style="margin-top:8px">
+   <label class="l">من الأسبوع<select class="f" id="tFrom"></select></label>
+   <label class="l">للأسبوع<select class="f" id="tTo"></select></label>
+   <label class="l">عدد الأوائل<input class="f" id="tN" type="number" inputmode="numeric" value="7" min="1"></label>
+   <label class="l">الاختبارات<select class="f" id="tEx"><option value="0">من غير اختبارات</option><option value="1">الاختبار الأول</option><option value="2">الاختبار الثاني</option><option value="3">الاختبارين</option></select></label>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="tGo">رتّب</button><button class="btn" id="tPdf">PDF لقائمة الأوائل</button></div>
+ </div>
+ <div id="tOut"></div>
+ <div class="card" style="margin-top:12px">
+  <b>شهادات التقدير</b>
+  <p class="mute" style="margin:4px 0 8px">الشهادة بتطلع بالاسم الثلاثي. علّم على الأسماء اللي في القائمة فوق، أو اكتب أسماء من عندك تحت.</p>
+  <div id="cPrev" style="position:relative;width:100%;overflow:hidden;border-radius:6px;background:#FCF6E8;box-shadow:0 6px 20px rgba(0,0,0,.15)"></div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="cPdf">شهادات PDF للمحددين</button><button class="btn" id="cCopy">انسخ الأسماء</button></div>
+  <div class="mute" id="cMsg" style="margin-top:6px"></div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:36px">شهادات لأسماء من اختيارك</summary>
+   <textarea class="f" id="cFree" placeholder="كل اسم في سطر. ولو طالب (ولد) اكتب جنبه: طالب" style="margin-top:8px;min-height:120px"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn" id="cFreePrev">معاينة أول اسم</button><button class="btn pri" id="cFreePdf">شهادات PDF للأسماء دي</button></div>
+  </details>
+  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;min-height:36px">تعديل كلام الشهادة</summary><div id="cFields"></div><button class="btn red sm" id="cReset" style="margin-top:10px">رجّع الكلام الأصلي</button></details>
+ </div>
+</section>
+
+<!-- ============ الإعدادات ============ -->
+<section class="scr" id="s-set"><div id="setBody"></div></section>
+
+</main>
+
+<style>
+nav{position:fixed;bottom:0;inset-inline:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:8px 2px 9px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px}
+nav button.on{color:var(--blue);font-weight:700}
+nav svg{width:24px;height:24px}
+#ov{position:fixed;inset:0;z-index:50;background:rgba(10,14,25,.5);display:none;align-items:flex-start;justify-content:center;padding:calc(var(--hh,56px) + 8px) 10px 10px}
+#ov.on{display:flex}
+#dlg{background:var(--card);border-radius:16px;padding:16px;width:min(560px,100%);max-height:min(85vh,calc(100dvh - var(--hh,56px) - 20px));overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+@media(max-width:600px){#dlg{max-height:48vh}}
+#dlg h3{margin-top:0}
+#dlg .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.opt{display:block;width:100%;text-align:start;margin-top:8px}
+#toast{position:fixed;top:4px;inset-inline:8px;z-index:40;display:flex;justify-content:center;pointer-events:none}
+#toast div{background:var(--ok);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:8px 14px;border-radius:12px;font-size:16px;line-height:1.35;font-weight:700;opacity:0;transition:opacity .2s;max-width:560px}
+#toast div.on{opacity:1}
+#toast div.err{background:var(--red);color:#fff}
+#host{position:fixed;left:-20000px;top:0}
+.cert{width:1123px;height:794px;position:relative;overflow:hidden;background:#FCF6E8;font-family:'Cairo',sans-serif;color:#22304A;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact;--k:1}
+.cert *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cert .abs{position:absolute}
+.cert .ruq{font-family:'Aref Ruqaa',serif;font-weight:700}
+.cert .col{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:space-between;gap:4px}
+.cert p{margin:0}
+#cPrev .cert{position:absolute;top:0;right:0;transform-origin:top right}
+</style>
+<nav id="nav">
+ <button data-s="grade" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg>رصد</button>
+ <button data-s="abs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l6 0"/></svg>غياب</button>
+ <button data-s="sheets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 17H4v-7h16v7h-2M7 14h10v7H7z"/></svg>الكشوف</button>
+ <button data-s="top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="M9 14l-2 7 5-3 5 3-2-7"/></svg>الأوائل</button>
+ <button data-s="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
+</nav>
+<div id="ov"><div id="dlg" role="dialog" aria-modal="true"></div></div>
+<div id="toast"><div></div></div>
+<div id="host"></div>
+
+<!-- ============ ورقة الطباعة ============ -->
+<style>
+.page{width:794px;height:1123px;background:#fff;color:#000;padding:10px 24px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:'Cairo',Tahoma,Arial,sans-serif;direction:rtl;display:flex;flex-direction:column}
+.page .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;font-size:14px;font-weight:700;line-height:1.45;padding:0 4px}
+.page .ph>div:last-child{white-space:nowrap}
+.page .pt{text-align:center;font-size:17px;font-weight:700;margin:0 0 4px}
+.page table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px;font-weight:700;line-height:1.15;border:2.6px solid #000;font-family:'Cairo',Arial,Tahoma,sans-serif;font-weight:800}
+.page th,.page td{border:1px solid #000;text-align:center;padding:0;overflow:hidden;white-space:nowrap}
+.page colgroup.g{border-left:2.2px solid #000;border-right:2.2px solid #000}
+.page th{font-weight:700;background:#fff;font-family:'Cairo',Tahoma,sans-serif;border-top:2.2px solid #000;border-bottom:2.2px solid #000}
+.page th.big{font-size:22px;font-weight:800}
+.page th.y{background:#FFFF00}.page th.gr{background:#92D050}.page th.bl{background:#BDD7EE}
+.page tbody td:first-child{font-size:14px}
+.page td.nm{text-align:right;padding-inline-start:4px;font-weight:800;font-size:13px}
+.page .v{writing-mode:vertical-rl;transform:rotate(180deg);padding:0;font-size:9.8px;font-weight:900;line-height:1.1;white-space:nowrap;margin:auto}
+.page .vv{writing-mode:vertical-rl;transform:rotate(180deg);font-family:'Cairo',Tahoma,sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;white-space:nowrap;margin:auto}
+.page .tr{color:#C00000;font-weight:900}
+.page td{font-weight:800}.page .ph{font-weight:800}.page .pt{font-weight:900}.page .pf{font-weight:800}
+.page .sh{background:#e6e6e6}
+.page.vec table,.page.vec th,.page.vec td,.page.vec colgroup{border-color:transparent!important}
+.page.cvp{padding:0;position:relative;display:block}.page.cvp img{position:absolute;inset:0;width:794px;height:1123px}
+.page .cvv{position:absolute;left:182px;width:280px;height:57px;display:flex;align-items:center;justify-content:center;font:700 34px 'Aref Ruqaa',serif;color:#0a2a7a;white-space:nowrap}
+.page .pf{margin-top:6px;font-size:13px;font-weight:800;padding:0 4px}
+</style>
+
+<script>
+{
+/* ---------------- ثوابت وأدوات ---------------- */
+const NAMES=[];
+const ORD=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون','الحادي والعشرون','الثاني والعشرون','الثالث والعشرون','الرابع والعشرون'];
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
+const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const COLN={e:'تقييم',h:'واجب',a:'مواظبة',x1:'الاختبار الأول',x2:'الاختبار الثاني'};
+const COLF={e:'تقييم أسبوعي',h:'واجب منزلي',a:'مواظبة وسلوك'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const LS='rasd1:';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(LS+k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
+const lsKeys=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith(LS)).map(k=>k.slice(LS.length))}catch(e){return[]}};
+
+function norm(s){return String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).toLowerCase()}
+function mergeToks(arr){const o=[];for(let i=0;i<arr.length;i++){const t=arr[i],nt=norm(t);if((nt==='عبد'||nt==='ابو')&&i+1<arr.length){o.push(t+' '+arr[++i]);continue}if((nt==='الله'||nt==='الدين')&&o.length){o[o.length-1]+=' '+t;continue}o.push(t)}return o}
+const ntoks=name=>mergeToks(String(name).trim().split(/\s+/)).map(t=>norm(t).replace(/\s/g,''));
+const name3=name=>mergeToks(String(name).trim().split(/\s+/)).slice(0,3).join(' ');
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function sim(q,t){if(!t)return 0;if(q===t)return 1;let s=1-lev(q,t)/Math.max(q.length,t.length);if(q.length>=2&&t.startsWith(q))s=Math.max(s,.9);return s}
+
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const fmt=d=>d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();
+const fmtS=d=>d.getDate()+'/'+(d.getMonth()+1);
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+
+/* ---------------- الحالة ---------------- */
+const S={cfg:null,docs:{}};
+const ui={scr:'grade',week:1,aWeek:1,aDay:null,slots:[{d:0,col:'e'},{d:0,col:'h'}],hit:null,undo:[],pending:null,lastSid:null,lastAt:0,sheet:null,nagged:{}};
+function defCfg(){return{v:1,cur:{t:null,c:null},tpl:[{name:'تقييم ← واجب',slots:[{d:0,col:'e'},{d:0,col:'h'}]},{name:'واجب ← تقييم',slots:[{d:0,col:'h'},{d:0,col:'e'}]},{name:'تقييم',slots:[{d:0,col:'e'}]},{name:'واجب',slots:[{d:0,col:'h'}]},{name:'مواظبة من الورق',slots:[{d:0,col:'a'}]},{name:'الاختبارين',slots:[{d:0,col:'x1'},{d:0,col:'x2'}]}],terms:[]}}
+function defTerm(){return{id:uid(),name:'الترم الأول 2026/2027',start:'2026-09-13',weeks:17,days:[false,true,true,true,true],ded:2.5,thr:0.3,max:{e:20,h:10,a:10},xmax:15,hdr:{dir:'',adm:'',sch:'',subj:'الدراسات الاجتماعية',teacher:'',tfix:1,coverTeacher:'',grade:'الثاني الإعدادي'},calc:{e:{n:null,ex:[]},h:{n:null,ex:[]},a:{n:null,ex:[]}},classes:[]}}
+const T=()=>S.cfg.terms.find(t=>t.id===S.cfg.cur.t)||S.cfg.terms[0];
+const C=()=>{const t=T();return t&&(t.classes.find(c=>c.id===S.cfg.cur.c)||t.classes[0])};
+const kKey=()=>'k_'+C().id, wKey=n=>'w_'+C().id+'_'+n;
+const K=()=>S.docs[kKey()]||(S.docs[kKey()]={st:[],ex:{}});
+const W=n=>S.docs[wKey(n)]||{g:{},flag:{},days:{}};
+const Wm=n=>S.docs[wKey(n)]||(S.docs[wKey(n)]={g:{},flag:{},days:{}});
+const studs=()=>K().st;
+
+/* ---------------- التخزين ---------------- */
+const store={db:null,base:null,t:{},busy:{},dirty:{},pend:{}};
+function setSync(t){$('#sync').textContent=t}
+function persist(key){const o=key==='cfg'?S.cfg:S.docs[key];if(!o)return;o._t=Date.now();o._k=key;lsSet(key,o);if(!store.db)return;store.pend[key]=1;setSync('جاري الحفظ…');clearTimeout(store.t[key]);store.t[key]=setTimeout(()=>flush(key),700)}
+async function flush(key){if(store.busy[key]){store.dirty[key]=1;return}store.busy[key]=1;const o=key==='cfg'?S.cfg:S.docs[key];try{await store.db.doc(store.base+'/'+key).set(JSON.parse(JSON.stringify(o)));if(!store.dirty[key])store.pend[key]=0;setSync('محفوظ ✓')}catch(e){setSync('محفوظ على الجهاز بس')}store.busy[key]=0;if(store.dirty[key]){store.dirty[key]=0;flush(key)}}
+function loadLocal(){S.cfg=lsGet('cfg');for(const k of lsKeys())if(k!=='cfg')S.docs[k]=lsGet(k)}
+async function initDb(){
+ if(!window.claude||!claude.use){setSync('محفوظ على الجهاز');return}
+ let db,u;try{[db,u]=await Promise.all([claude.use('db'),claude.use('user')])}catch(e){}
+ if(!db||!u){setSync('محفوظ على الجهاز');return}
+ let id;try{id=await u.id()}catch(e){}
+ if(!id){setSync('محفوظ على الجهاز');return}
+ store.db=db;store.base='data/users/'+id;
+ let snap;try{snap=await Promise.race([db.collection(store.base).get(),new Promise((_,r)=>setTimeout(()=>r('t'),10000))])}catch(e){setSync('محفوظ على الجهاز (مش متصل)');store.db=null;return}
+ const remote={};for(const d of snap.docs){const v=d.data();const k=v&&v._k;if(k)remote[k]=JSON.parse(JSON.stringify(v))}
+ const fromCache=snap.metadata&&snap.metadata.fromCache;
+ const keys=new Set([...Object.keys(remote),...lsKeys()]);
+ for(const k of keys){const r=remote[k],l=k==='cfg'?lsGet('cfg'):lsGet(k);
+  if(r&&(!l||(r._t||0)>=(l._t||0))){if(k==='cfg')S.cfg=r;else S.docs[k]=r;lsSet(k,r)}
+  else if(l&&!fromCache){flush(k)}}
+ setSync('محفوظ ✓');boot(true);
+}
+async function pull(){if(!store.db||document.hidden)return;let snap;try{snap=await store.db.collection(store.base).get()}catch(e){return}if(snap.metadata&&snap.metadata.fromCache)return;let ch=false;
+ for(const d of snap.docs){const v=d.data();const k=v&&v._k;if(!k||store.busy[k]||store.pend[k])continue;const cur=k==='cfg'?S.cfg:S.docs[k];if(!cur||(v._t||0)>(cur._t||0)){const c=JSON.parse(JSON.stringify(v));if(k==='cfg')S.cfg=c;else S.docs[k]=c;lsSet(k,c);ch=true}}
+ if(ch){const ae=document.activeElement;if(!(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))&&!$('#ov').classList.contains('on'))render()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+setInterval(pull,45000);
+
+/* ---------------- الحسابات ---------------- */
+/* يفتح على آخر أسبوع كان بيترصد فيه، ولو الأسبوع ده اترصد كله يفتح على اللي بعده */
+const POS='rasdpos:';
+function wDone(n){return['e','h'].every(c=>{const st=colState(n,c);if(st==='none')return true;if(st!=='active')return false;return studs().every(s=>val(n,s.id,c)!=null)})}
+function startWeek(){const t=T(),c=C();let w=curWeek();if(!c)return w;try{const o=JSON.parse(localStorage.getItem(POS+c.id)||'null');if(o&&o.w>=1&&o.w<=t.weeks){w=o.w;ui.lastSid=o.sid&&studs().some(s=>s.id===o.sid)?o.sid:null;if(wDone(w)&&w<t.weeks){w++;ui.lastSid=null}}}catch(e){}return w}
+function savePos(){const c=C();if(!c)return;try{localStorage.setItem(POS+c.id,JSON.stringify({w:ui.week,sid:ui.lastSid}))}catch(e){}}
+function curWeek(){const t=T();const d=Math.floor((today()-pd(t.start))/864e5);return Math.min(t.weeks,Math.max(1,Math.floor(d/7)+1))}
+const wDate=n=>addD(pd(T().start),7*(n-1));
+const dDate=(n,i)=>addD(wDate(n),i);
+const daysOf=n=>{const t=T();let d=t.days;for(const c of(t.sched||[]))if(n>=c.from)d=c.days;return d};
+const actDays=n=>daysOf(n).map((v,i)=>v?i:-1).filter(i=>i>=0);
+const dayOf=(n,i)=>(W(n).days[i]||{});
+const maxOf=col=>col==='x1'||col==='x2'?T().xmax:T().max[col];
+function attCalc(n,sid){const w=W(n),ds=actDays(n);let touched=false,open=false,D=0,u=0;
+ for(const i of ds){const d=w.days[i];if(d&&d.st){touched=true;if(d.st==='off')continue;D++;if(d.ab&&d.ab[sid]==='u')u++}else open=true}
+ if(!touched)return{st:'empty'};if(open)return{st:'open'};if(!D)return{st:'empty'};
+ if(u>=D)return{st:'ok',v:'غ'};return{st:'ok',v:Math.max(0,Math.ceil(T().max.a-T().ded*u-1e-9))}}
+function hasManualA(n){const g=W(n).g;for(const s in g)if(g[s].a!=null)return true;return false}
+function attTouched(n){const w=W(n);return actDays(n).some(i=>w.days[i]&&w.days[i].st)}
+function colState(n,col){const w=W(n);if(w.flag&&w.flag[col]!=null)return'none';
+ if(col==='a'){if(hasManualA(n)||attTouched(n))return'active';return'empty'}
+ for(const s in w.g)if(w.g[s][col]!=null)return'active';return'empty'}
+function evDay(n){const t=T();const o=t.evw&&t.evw[n];return o!=null?+o:(t.evDay??4)}
+function absOnEv(n,sid){const t=T();if(t.evFrom==null){t.evFrom=curWeek();persist('cfg')}if(n<t.evFrom)return null;const i=evDay(n);if(!daysOf(n)[i])return null;const d=W(n).days[i];if(!d||d.st==='off'||!d.ab)return null;return d.ab[sid]||null}
+function val(n,sid,col){if(col==='x1'||col==='x2'){const x=K().ex[sid];return x?x[col==='x1'?0:1]??undefined:undefined}
+ const g=W(n).g[sid];if(g&&g[col]!=null)return g[col];
+ if(col==='e'&&absOnEv(n,sid)&&!(W(n).flag&&W(n).flag.e!=null))return'غ';
+ if(col==='a'){const r=attCalc(n,sid);return r.st==='ok'?r.v:undefined}return undefined}
+const numv=v=>v==='غ'?0:v;
+function weekTotal(n,sid){let s=0,any=false;for(const c of['e','h','a']){const st=colState(n,c);if(st!=='active')continue;const v=val(n,sid,c);if(v==null)return null;s+=numv(v);any=true}return any?s:null}
+function roundT(x){x=Math.round(x*1e6)/1e6;const f=x-Math.floor(x);return f>=T().thr-1e-9?Math.floor(x)+1:Math.floor(x)}
+function weeksFor(col){const t=T(),act=[],inc=[];for(let n=1;n<=t.weeks;n++){if(colState(n,col)==='active'){act.push(n);if(!t.calc[col].ex.includes(n))inc.push(n)}}const N=t.calc[col].n??inc.length;return{act,inc,N}}
+function finalOf(sid){const r={};let ok=true,s40=0;
+ for(const c of['e','h','a']){const{inc,N}=weeksFor(c);if(!inc.length||!N){r[c]=null;ok=false;continue}let s=0,miss=false;for(const n of inc){const v=val(n,sid,c);if(v==null){miss=true;break}s+=numv(v)}if(miss){r[c]=null;ok=false;continue}r[c]=roundT(s/N);s40+=r[c]}
+ r.s40=ok?s40:null;const x=K().ex[sid]||[];r.x1=x[0]??null;r.x2=x[1]??null;r.s30=(r.x1!=null&&r.x2!=null)?r.x1+r.x2:null;r.t70=(r.s40!=null&&r.s30!=null)?r.s40+r.s30:null;return r}
+function absCount(sid,upto){let u=0,x=0;const last=upto||T().weeks;for(let n=1;n<=last;n++){const w=W(n);for(const i of actDays(n)){const d=w.days[i];if(d&&d.st==='done'&&d.ab){if(d.ab[sid]==='u')u++;else if(d.ab[sid]==='x')x++}}}return{u,x}}
+function warnings(){const out=[],t=T();for(let n=1;n<=t.weeks;n++)for(const c of['e','h','a']){if(colState(n,c)!=='active')continue;const m=studs().filter(s=>val(n,s.id,c)==null);if(m.length)out.push({n,c,m})}
+ const xm=['x1','x2'].map(c=>({c,m:studs().filter(s=>val(0,s.id,c)==null)}));const anyX=c=>studs().some(s=>val(0,s.id,c)!=null);for(const o of xm)if(anyX(o.c)&&o.m.length)out.push({n:0,c:o.c,m:o.m});return out}
+function openDays(beforeN,beforeI){const res=[],td=today();let first=beforeN;for(let n=1;n<beforeN;n++)if(attTouched(n)){first=n;break}for(let n=first;n<=beforeN;n++){if(hasManualA(n))continue;for(const i of actDays(n)){if(n===beforeN&&i>=beforeI)break;const dt=dDate(n,i);if(dt>td)continue;const d=W(n).days[i];if(!d||!d.st)res.push({n,i})}}return res}
+
+/* ---------------- تحليل الكلام ---------------- */
+const NW={'صفر':0,'زيرو':0,'واحد':1,'واحده':1,'اتنين':2,'اثنين':2,'اثنان':2,'تلاته':3,'ثلاثه':3,'تلات':3,'ثلاث':3,'اربعه':4,'اربع':4,'خمسه':5,'خمس':5,'سته':6,'ست':6,'سبعه':7,'سبع':7,'تمانيه':8,'ثمانيه':8,'تمنيه':8,'تمن':8,'ثمان':8,'تسعه':9,'تسع':9,'عشره':10,'عشر':10,'حداشر':11,'احداشر':11,'حداش':11,'اتناشر':12,'اطناشر':12,'اتناش':12,'تلتاشر':13,'تلاتاشر':13,'تلطاشر':13,'اربعتاشر':14,'اربعطاشر':14,'خمستاشر':15,'خمسطاشر':15,'ستاشر':16,'سطاشر':16,'سبعتاشر':17,'سبعطاشر':17,'تمنتاشر':18,'تمانتاشر':18,'تمنطاشر':18,'طمنطاشر':18,'تسعتاشر':19,'تسعطاشر':19,'عشرين':20,'عشرون':20,'نص':.5};
+const SEP=new Set(['علي','و','شرطه','سلاش','ثم','بعدين','درجه','درجات','من']);
+const FILL=new Set(['الطالبه','الطالب','الطالبة','غايب','غايبه','غياب','حاضر','اسم','يا']);
+const ABSW=new Set(['غ','غياب','غايب','غايبه']);
+function parse(text){let s=norm(text).replace(/(\d)([^\d\s.])/g,'$1 $2').replace(/([^\d\s.])(\d)/g,'$1 $2').replace(/[\/\-،,؛:]+/g,' ').replace(/[.؟?!]+(\s|$)/g,' ');
+ const tk=s.split(/\s+/).filter(Boolean);const name=[],nums=[];let exc=false,absWord=false,cmd=null,lastWordUnit=false;
+ for(let t of tk){
+  if(t==='اعكس'||t==='عكس'){cmd='rev';continue}if(t==='الغاء'||t==='تراجع'||t==='امسح'){cmd='undo';continue}
+  if(t==='بعذر'||t==='عذر'){exc=true;continue}
+  if(/^\d+(\.\d+)?$/.test(t)){nums.push(+t);lastWordUnit=false;continue}
+  let w=t,wPref=false;if(!(w in NW)&&w.startsWith('و')&&(w.slice(1) in NW)){w=w.slice(1);wPref=true}
+  if(w in NW&&(nums.length||name.length)){const v=NW[w];if(wPref&&v===20&&lastWordUnit&&nums.length){nums[nums.length-1]+=20;lastWordUnit=false;continue}nums.push(v);lastWordUnit=v>0&&v<10;continue}
+  if(ABSW.has(t)){absWord=true;if(nums.length||name.length)nums.push('غ');continue}
+  if(SEP.has(t)||FILL.has(t))continue;
+  if(!nums.length)name.push(t)}
+ return{name,nums,exc,absWord,cmd}}
+const skel=t=>t.length<3?t:(t[0]+t.slice(1).replace(/[اويء]/g,'')).replace(/(.)\1+/g,'$1');
+function simX(q,t){let s=sim(q,t);if(q.length>=2&&t.length>=3)s=Math.max(s,sim(skel(q),skel(t))*.97);return s}
+function alignScore(qt,tt,lx){const mn=lx?.3:.5,ma=lx?.6:.7;let best=-1;const rec=(i,start,sum,skips,first)=>{if(i===qt.length){const av=sum/qt.length;if(av>=ma){const sc=av+(first?.5:0)-skips*.04;if(sc>best)best=sc}return}
+ for(let j=start;j<tt.length;j++){const x=simX(qt[i],tt[j]);if(x<mn)continue;rec(i+1,j+1,sum+x,skips+(i>0?j-start:0),i===0?j===0:first)}};rec(0,0,0,0,false);return best}
+function match(qt,lx){qt=mergeToks(qt).map(t=>t.replace(/\s/g,''));if(!qt.length)return[];const res=[];
+ for(const s of studs()){const sc=alignScore(qt,ntoks(s.name),lx);if(sc>0)res.push({s,sc})}
+ res.sort((a,b)=>b.sc-a.sc);if(!res.length)return[];return res.filter(r=>r.sc>=res[0].sc-.06)}
+
+/* ---------------- واجهة عامة ---------------- */
+async function quickBackup(){const d=new Date(),p=n=>String(n).padStart(2,'0');const name='نسخة رصد '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'-'+p(d.getMinutes())+'.json';const data=JSON.stringify({app:'rasd',v:1,cfg:S.cfg,docs:S.docs});const done=()=>{try{localStorage.setItem('rasdLastBk',d.toISOString())}catch(e){}};
+ try{const f=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});done();toast('اتبعتت النسخة ✓ اختار OneDrive ← فولدر «الدرجات»');return}}catch(e){if(e&&e.name==='AbortError')return}
+ const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(!dl){toast('النسخ مش متاح هنا',1);return}
+ dl.save({filename:name,data}).then(()=>{done();dialog(`<h3>اتحفظت النسخة ✓</h3><p>الملف «${esc(name)}» نزل على الموبايل.</p><p class="mute">عشان يروح OneDrive: افتح تطبيق OneDrive ← فولدر «رصد أعمال السنة - نسخة احتياطية» ← «الدرجات» ← زرار + ← رفع ← اختار الملف من التنزيلات.</p><div class="acts"><button class="btn pri" id="ok">تمام</button></div>`,x=>{x.querySelector('#ok').onclick=closeDlg})}).catch(()=>{})}
+let toastT;function toast(m,err){const d=$('#toast div');d.textContent=m;d.className='on'+(err?' err':'');clearTimeout(toastT);toastT=setTimeout(()=>d.className='',err?3500:3500)}
+function dialog(html,bind){const ae=document.activeElement;if(ae&&(ae.id==='gSearch'||ae.id==='aSearch')){ui.refocus=ae.id;ae.blur()}$('#dlg').onclick=null;$('#dlg').innerHTML=html;$('#ov').classList.add('on');bind&&bind($('#dlg'))}
+function closeDlg(){$('#ov').classList.remove('on');ui.pending=null;if(ui.refocus){const el=$('#'+ui.refocus);ui.refocus=null;try{el.focus({preventScroll:true})}catch(e){}}}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeDlg()});
+function weekOpts(sel,cur){const t=T();let h='';for(let n=1;n<=t.weeks;n++)h+=`<option value="${n}"${n===cur?' selected':''}>الأسبوع ${ORD[n]||n} – ${fmtS(wDate(n))}</option>`;sel.innerHTML=h}
+function go(s){ui.scr=s;document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));render();scrollTo(0,0)}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.s)});
+$('#bk').addEventListener('click',()=>{if(!S||!S.cfg){toast('استنى لما الدرجات تحمّل',1);return}quickBackup()});
+$('#clsSel').addEventListener('change',e=>{const[t,c]=e.target.value.split('|');S.cfg.cur={t,c};persist('cfg');ui.week=curWeek();ui.aWeek=ui.week;ui.aDay=null;render()});
+function renderHeader(){const sel=$('#clsSel');let h='';for(const t of S.cfg.terms)for(const c of t.classes)h+=`<option value="${t.id}|${c.id}"${t===T()&&c===C()?' selected':''}>فصل ${esc(c.name)}${S.cfg.terms.length>1?' – '+esc(t.name):''}</option>`;sel.innerHTML=h;sel.style.display=h?'':'none'}
+function render(){renderHeader();if(!C()){go0();return}({grade:rGrade,abs:rAbs,sheets:rSheets,top:rTop,set:rSet})[ui.scr]()}
+function go0(){document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.id==='s-set'));rSet()}
+
+/* ---------------- شاشة الرصد ---------------- */
+const slotW=sl=>sl.col==='x1'||sl.col==='x2'?0:ui.week+sl.d;
+const slotLbl=sl=>sl.col==='x1'||sl.col==='x2'?COLN[sl.col]:`${COLN[sl.col]} أسبوع ${slotW(sl)}`;
+const slotsValid=()=>ui.slots.filter(sl=>{const w=slotW(sl);return w===0||(w>=1&&w<=T().weeks)});
+function rGrade(){weekOpts($('#gWeek'),ui.week);
+ {const key=kKey()+':'+ui.week,k=K();const stored=JSON.stringify(k.wsl&&k.wsl[ui.week]||null);
+  /* الخانات الزيادة محفوظة على الحساب: لو الأسبوع اتغيّر أو المحفوظ اتغيّر من جهاز تاني/التحميل، ناخد المحفوظ. غير كده التغيير من المعلم فنحفظه */
+  if(ui.slotsKey!==key||stored!==ui.slotsSeen){const sv=JSON.parse(stored);if(sv&&sv.length)ui.slots=sv.map(x=>({d:x.w?x.w-ui.week:0,col:x.col}));else if(ui.slotsKey===key){const b=slotsValid().filter(x=>x.d===0&&(x.col==='e'||x.col==='h'));ui.slots=b.length?b:[{d:0,col:'e'},{d:0,col:'h'}]}ui.slotsKey=key;ui.slotsSeen=stored}
+  else{const cur=slotsValid(),ext=cur.some(x=>x.d!==0||(x.col!=='e'&&x.col!=='h'));const ab=cur.map(x=>({w:x.col==='x1'||x.col==='x2'?0:ui.week+x.d,col:x.col}));const nw=ext?JSON.stringify(ab):'null';if(stored!==nw){k.wsl=k.wsl||{};if(ext)k.wsl[ui.week]=ab;else delete k.wsl[ui.week];persist(kKey())}ui.slotsSeen=nw}}
+ const sl=slotsValid();
+ const simple=sl.every(x=>x.d===0&&(x.col==='e'||x.col==='h'))&&new Set(sl.map(x=>x.col)).size===sl.length;
+ if(simple){const has=c=>sl.some(x=>x.col===c);const order=sl.length===2?sl.map(x=>x.col):['e','h'];
+  $('#slotBar').innerHTML=order.map(c=>{const k=sl.findIndex(x=>x.col===c);return `<label class="pick${has(c)?' on':''}"><input type="checkbox" data-pk="${c}" ${has(c)?'checked':''}><span>${k>=0&&sl.length>1?(k+1)+' · ':''}${COLN[c]}</span></label>`}).join('')+(sl.length>1?`<button class="btn sm" id="rev" aria-label="اعكس الترتيب" title="اعكس الترتيب">⇄</button>`:'')+`<button class="btn sm" id="slAdd" title="أضف خانة تالتة">+ خانة</button><button class="btn sm" id="slEdit" aria-label="خانات تانية">⋯</button>`}
+ else $('#slotBar').innerHTML=sl.map((s,i)=>`<span class="slot">${sl.length>1?`<input class="ordi" type="text" inputmode="numeric" maxlength="1" value="${i+1}" data-ord="${i}" aria-label="ترتيب ${esc(slotLbl(s))}">`:''}${esc(slotLbl(s))}${sl.length>1?`<button class="slx" data-rm="${i}" aria-label="شيل الخانة">✕</button>`:''}</span>`).join('')+(sl.length<4?`<button class="btn sm" id="slAdd">+ خانة</button>`:'')+`<button class="btn sm" id="slBack">تقييم وواجب</button><button class="btn sm" id="slEdit" aria-label="خانات تانية">⋯</button>`;
+ $('#tplBar').innerHTML='';
+ const wr=warnings().filter(w=>w.n===ui.week||w.n===0||w.n<ui.week);
+ $('#gWarn').innerHTML=wr.length?`<div class="note warn"><b>خانات ناقصة:</b> ${wr.slice(0,4).map(w=>`${w.n?'أ'+w.n+' ':''}${COLN[w.c]}: ${w.m.length} ${w.m.length>2?'طلاب':'طالب'}`).join(' · ')}${wr.length>4?' …':''} <button class="btn sm" id="wAll">اعرض</button></div>`:'';
+ const cols=sl.length,noT=cols>=3;const gt=`grid-template-columns:28px minmax(0,1fr) repeat(${cols},minmax(48px,64px))${noT?'':' 40px'}`;
+ let h=`<div class="lh" style="${gt}"><span>م</span><span>الاسم</span>${sl.map(s=>`<span style="text-align:center">${esc(COLN[s.col])}${s.col.startsWith('x')?'':' أسبوع '+slotW(s)}<br>من ${maxOf(s.col)}</span>`).join('')}${noT?'':'<span style="text-align:center">مج</span>'}</div>`;
+ for(const s of studs())h+=rowHtml(s,sl,gt);
+ $('#gList').innerHTML=h;
+ if(ui.hit){const r=document.querySelector(`#gList .lr[data-sid="${ui.hit}"]`);r&&r.classList.add('hit')}showLast()}
+function rowHtml(s,sl,gt){let h=`<div class="lr" data-sid="${s.id}" style="${gt}"><span class="n">${s.n}</span><span class="nm">${esc(s.name)}</span>`;
+ sl.forEach((x,i)=>{const w=slotW(x);const st=w?colState(w,x.col):'active';const v=val(w,s.id,x.col);
+  if(st==='none'){h+=`<input class="gi" disabled value="—" aria-label="لا يوجد">`;return}
+  const auto=(x.col==='a'||x.col==='e')&&W(w).g[s.id]?.[x.col]==null&&v!=null;
+  const miss=st==='active'&&v==null&&!(x.col==='a'&&attCalc(w,s.id).st==='open');
+  h+=`<input class="gi${miss?' miss':''}" data-i="${i}" inputmode="${x.col==='a'?'text':'decimal'}" value="${v==null?'':esc(v)}" ${auto?`title="${x.col==='e'?'غايب يوم التقييم':'محسوبة من الغياب'}"`:''} aria-label="${esc(slotLbl(x))}">`});
+ if(sl.length<3){const t=weekTotal(ui.week,s.id);h+=`<span class="tot">${t??''}</span>`}return h+'</div>'}
+/* تحديث الصف في مكانه من غير ما الخانات تتشال وتترسم تاني، عشان الكيبورد ما يقفلش ويفتح */
+function syncRow(o,n){const a=[...o.querySelectorAll('.gi')],b=[...n.querySelectorAll('.gi')];if(a.length!==b.length||a.some((x,k)=>x.getAttribute('aria-label')!==b[k].getAttribute('aria-label')||x.disabled!==b[k].disabled))return false;
+ const ae=document.activeElement;a.forEach((x,k)=>{const y=b[k];x.className=y.className;if(y.title)x.title=y.title;else x.removeAttribute('title');if(x!==ae&&x.value!==y.value)x.value=y.value});
+ const t1=o.querySelector('.tot'),t2=n.querySelector('.tot');if(!!t1!==!!t2)return false;if(t1)t1.textContent=t2.textContent;return true}
+function patchRow(sid){const s=studs().find(x=>x.id===sid);if(!s)return;for(const r of document.querySelectorAll(`#gList .lr[data-sid="${sid}"]`)){const tmp=document.createElement('div');tmp.innerHTML=rowHtml(s,slotsValid(),r.getAttribute('style'));const n=tmp.firstChild;if(ui.hit===sid)n.classList.add('hit');if(!syncRow(r,n))r.replaceWith(n)}showLast()}
+const gtOf=()=>{const n=slotsValid().length;return`grid-template-columns:28px minmax(0,1fr) repeat(${n},minmax(48px,64px))${n>=3?'':' 40px'}`};
+/* الخانات الناقصة عند الطالب اللي في الصندوق، من أول الترم لحد الأسبوع الحالي (من غير الخانات اللي ظاهرة) */
+function missOf(s){const sl=slotsValid(),shown=new Set(sl.map(x=>(x.col==='x1'||x.col==='x2'?0:slotW(x))+':'+x.col));
+ return warnings().filter(w=>w.n<=ui.week&&w.m.some(m=>m.id===s.id)&&!shown.has(w.n+':'+w.c)).sort((a,b)=>(a.n||99)-(b.n||99))}
+function missHtml(s){const ms=missOf(s);if(!ms.length)return'<div class="lmiss"></div>';
+ return`<div class="lmiss note warn"><b>${esc(name3(s.name).split(' ')[0])} لسه ناقصها:</b> <span class="row" style="margin-top:6px;gap:6px">${ms.map(w=>`<button class="chip" data-mw="${w.n}" data-mc="${w.c}">${w.n?COLN[w.c]+' أسبوع '+w.n:COLN[w.c]}</button>`).join('')}</span><div style="font-size:12px;margin-top:4px">دوس على خانة عشان تضيفها في الصندوق وترصدها.</div></div>`}
+function showLast(){savePos();const box=$('#lastBox');const s=ui.lastSid&&studs().find(x=>x.id===ui.lastSid);if(!s||ui.scr!=='grade'){box.innerHTML='';return}{const o=box.querySelector(`.lr[data-sid="${s.id}"]`);if(o){const tmp=document.createElement('div');tmp.innerHTML=rowHtml(s,slotsValid(),gtOf());if(syncRow(o,tmp.firstChild)){const lm=box.querySelector('.lmiss');if(lm)lm.outerHTML=missHtml(s);return}}}box.innerHTML=`<div class="mute" style="margin-top:6px">آخر طالب اترصد</div><div class="list" style="margin-top:4px;border-color:var(--blue)">${rowHtml(s,slotsValid(),gtOf())}</div>${missHtml(s)}`
+ /* عنوان صغير فوق كل خانة: واجب أسبوع 14 ... */
+ const sl=slotsValid();for(const i of box.querySelectorAll('.gi')){const k=+i.dataset.i;const x=sl[isNaN(k)?[...i.parentNode.querySelectorAll('.gi')].indexOf(i):k];const c=document.createElement('label');c.className='lc';c.innerHTML=`<span>${x?esc(slotLbl(x)):''}</span>`;i.replaceWith(c);c.appendChild(i)}
+ const tt=box.querySelector('.tot');if(tt){const c=document.createElement('div');c.className='lc';c.innerHTML='<span>المجموع</span>';tt.replaceWith(c);c.appendChild(tt)}}
+function setVal(w,sid,col,v){if(col==='x1'||col==='x2'){const k=K();const x=k.ex[sid]||(k.ex[sid]=[null,null]);x[col==='x1'?0:1]=v;persist(kKey());return}
+ const wd=Wm(w);const g=wd.g[sid]||(wd.g[sid]={});if(v==null)delete g[col];else g[col]=v;persist(wKey(w))}
+function validV(col,v){if(v==='غ')return true;return typeof v==='number'&&v>=0&&v<=maxOf(col)}
+$('#slotBar').addEventListener('change',e=>{if(e.target.dataset.ord!=null){const sl=slotsValid(),i=+e.target.dataset.ord;let k=parseInt(norm(e.target.value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),10);if(!(k>=1&&k<=sl.length)){toast(`اكتب رقم من 1 لـ ${sl.length}`,1);e.target.value=i+1;return}const [m]=sl.splice(i,1);sl.splice(k-1,0,m);ui.slots=sl;rGrade();toast(`${slotLbl(m)} بقت رقم ${k}`);return}
+ const c=e.target.dataset.pk;if(!c)return;let sl=ui.slots.filter(x=>x.col!==c);if(e.target.checked)sl.push({d:0,col:c});if(!sl.length){e.target.checked=true;toast('لازم خانة واحدة على الأقل',1);return}ui.slots=sl;rGrade()});
+$('#gWeek').addEventListener('change',e=>{ui.week=+e.target.value;ui.autoW=false;ui.hit=null;{const k=ui.slots.filter(x=>x.d===0&&(x.col==='e'||x.col==='h'));ui.slots=k.length?k:[{d:0,col:'e'},{d:0,col:'h'}]}rGrade()});
+for(const box of ['#gList','#lastBox'])$(box).addEventListener('change',e=>{const i=e.target.closest('.gi');if(!i)return;const sid=e.target.closest('.lr').dataset.sid;const sl=slotsValid()[+i.dataset.i];const w=slotW(sl);let raw=norm(i.value.trim());let v=raw===''?null:(raw==='غ'||raw==='غياب'?'غ':Number(raw));
+ if(v!=null&&!validV(sl.col,v)){i.classList.add('bad');toast(`الدرجة لازم تكون من 0 لـ ${maxOf(sl.col)}`,1);setTimeout(()=>{i.classList.remove('bad');const pv=val(w,sid,sl.col);i.value=pv??''},900);return}
+ ui.undo.push({w,sid,col:sl.col,prev:val(w,sid,sl.col)});setVal(w,sid,sl.col,v);patchRow(sid)});
+for(const box of ['#gList','#lastBox'])$(box).addEventListener('keydown',e=>{if(e.key!=='Enter')return;const i=e.target.closest('.gi');if(!i)return;e.preventDefault();
+ if(i.closest('#lastBox')){giNext(i,true);return}
+ i.blur();const ins=[...document.querySelectorAll('#gList .gi:not(:disabled)')];const j=ins.indexOf(i);setTimeout(()=>{const nx=document.querySelectorAll('#gList .gi:not(:disabled)')[j+1];nx&&nx.focus()},30)});
+/* انتقال تلقائي: لما الدرجة ما تقدرش تكبر أكتر (10 في خانة من 10، 3 في خانة من 20، «غ») المؤشر يروح للخانة اللي بعدها في نفس الصف */
+function giNext(i,blurLast){const box=i.closest('#lastBox')?'#lastBox':'#gList',sid=i.closest('.lr').dataset.sid,k=+i.dataset.i;
+ const row=()=>document.querySelector(`${box} .lr[data-sid="${sid}"]`);const has=[...row().querySelectorAll('.gi:not(:disabled)')].some(x=>+x.dataset.i>k);
+ if(!has){if(box==='#lastBox'){const g=$('#gSearch');g.value='';g.focus({preventScroll:true});ui.autoFrom={box,sid,k,at:Date.now()};setTimeout(()=>pinInput(g),60);return true}if(blurLast)i.blur();return false}
+ {const r=row();const nx=r&&[...r.querySelectorAll('.gi:not(:disabled)')].find(x=>+x.dataset.i>k);if(nx){nx.focus({preventScroll:true});try{nx.select()}catch(e){}ui.autoFrom={box,sid,k,at:Date.now()}}}return true}
+for(const box of ['#gList','#lastBox'])$(box).addEventListener('input',e=>{const i=e.target.closest('.gi');if(!i||i.disabled)return;const raw=norm(i.value.trim());const sl=slotsValid()[+i.dataset.i];if(!sl)return;
+ /* نقطة أو فاصلة في أول الخانة الجديدة بعد انتقال تلقائي = نص درجة للخانة اللي قبلها (7 ← 7.5) */
+ const af=ui.autoFrom;if((raw==='.'||raw===','||raw==='٫')&&af&&Date.now()-af.at<4000&&af.sid===i.closest('.lr').dataset.sid){i.value='';ui.autoFrom=null;const r=document.querySelector(`${af.box} .lr[data-sid="${af.sid}"]`);const pv=r&&r.querySelector(`.gi[data-i="${af.k}"]`);if(pv){pv.focus({preventScroll:true});pv.value=pv.value+'.';try{pv.setSelectionRange(pv.value.length,pv.value.length)}catch(e){}}return}
+ if(e.inputType&&e.inputType.startsWith('delete'))return;
+ let go=false;if(raw==='غ')go=true;else if(/^\d+$/.test(raw)){const n=Number(raw),mx=maxOf(sl.col);if(n<=mx&&(raw==='0'||Number(raw+'0')>mx))go=true}else if(/^\d+\.\d$/.test(raw)&&validV(sl.col,Number(raw)))go=true;
+ if(go)giNext(i,false)});
+$('#gList').addEventListener('click',e=>{const n=e.target.closest('.nm');if(!n)return;focusStudent(n.closest('.lr').dataset.sid,true)});
+$('#s-grade').addEventListener('click',e=>{const t=e.target;
+ if(t.id==='rev'){ui.slots.reverse();rGrade();toast('اتعكس الترتيب')}
+ else if(t.id==='slBack'){ui.slots=[{d:0,col:'e'},{d:0,col:'h'}];rGrade()}
+ else if(t.id==='slEdit')slotDlg();
+ else if(t.id==='slAdd')addSlotDlg();
+ else if(t.dataset&&t.dataset.rm!=null){const sl=slotsValid();sl.splice(+t.dataset.rm,1);ui.slots=sl;rGrade()}
+ else if(t.id==='gWeekOpt')weekDlg();
+ else if(t.id==='wAll')warnDlg();
+ else if(t.closest('#tplBar .chip')){const tp=S.cfg.tpl[+t.closest('.chip').dataset.i];ui.slots=JSON.parse(JSON.stringify(tp.slots));rGrade()}});
+function focusStudent(sid,edit){ui.hit=sid;document.querySelectorAll('.lr.hit').forEach(r=>r.classList.remove('hit'));const r=document.querySelector(`.lr[data-sid="${sid}"]`);if(!r)return;r.classList.add('hit');const pinned=!!r.closest('#lastBox');if(pinned){const g=document.querySelector(`#gList .lr[data-sid="${sid}"]`);g&&g.classList.add('hit');setTimeout(()=>pinInput($('#gSearch')),30)}else r.scrollIntoView({block:'start',behavior:'smooth'});if(edit){const i=r.querySelector('.gi:not(:disabled)');i&&setTimeout(()=>i.focus({preventScroll:true}),250)}}
+function addSlotDlg(){const t=T(),dw=Math.max(1,ui.week-1);
+ dialog(`<h3>أضف خانة تالتة</h3><p class="mute">اختار الأسبوع ونوع الدرجة. الخانة الجديدة هتظهر جنب الخانات الحالية، وخانة المجموع هتستخبى.</p><div class="row"><select class="f" id="asW">${Array.from({length:t.weeks},(_,k)=>`<option value="${k+1}"${k+1===dw?' selected':''}>أسبوع ${k+1}</option>`).join('')}</select><select class="f" id="asC"><option value="h">واجب</option><option value="e">تقييم</option><option value="a">مواظبة من الورق</option><option value="x1">الاختبار الأول</option><option value="x2">الاختبار الثاني</option></select></div><div class="acts"><button class="btn" id="asNo">إلغاء</button><button class="btn pri" id="asOk">أضف</button></div>`,
+ d=>{d.onclick=e=>{const b=e.target;if(b.id==='asNo'){closeDlg();return}if(b.id!=='asOk')return;const c=d.querySelector('#asC').value,w=+d.querySelector('#asW').value;const ns={d:c.startsWith('x')?0:w-ui.week,col:c};const sl=slotsValid();if(sl.some(x=>slotW(x)===slotW(ns)&&x.col===ns.col)){toast('الخانة دي موجودة فعلاً',1);return}sl.push(ns);ui.slots=sl;closeDlg();rGrade();toast('اتضافت خانة '+slotLbl(ns))}})}
+function slotDlg(){const t=T();const cur=slotsValid();
+ const draw=()=>`<h3>قوالب جاهزة</h3><div class="row">${S.cfg.tpl.map((t,i)=>`<button class="chip" data-tp="${i}">${esc(t.name)}</button>`).join('')}</div><h3>خانات الرصد بالترتيب</h3><p class="mute">أول رقم تقوله يروح للخانة 1، والتاني للخانة 2، وهكذا.</p>${cur.map((s,i)=>`<div class="row" style="margin-top:6px"><span class="slot">${i+1} · ${esc(slotLbl(s))}</span><button class="btn sm" data-up="${i}" aria-label="لفوق">↑</button><button class="btn sm red" data-del="${i}" aria-label="شيل">✕</button></div>`).join('')||'<p class="mute">مفيش خانات.</p>'}
+ <h3>أضف خانة</h3><div class="row"><select class="f" id="nsW">${Array.from({length:t.weeks},(_,k)=>`<option value="${k+1}"${k+1===ui.week?' selected':''}>أسبوع ${k+1}</option>`).join('')}</select><select class="f" id="nsC"><option value="e">تقييم</option><option value="h">واجب</option><option value="a">مواظبة من الورق (درجة جاهزة)</option><option value="x1">الاختبار الأول</option><option value="x2">الاختبار الثاني</option></select><button class="btn" id="nsAdd">أضف</button></div>
+ <div class="row" style="margin-top:12px"><input class="f" id="tplName" placeholder="اسم القالب" style="flex:1"><button class="btn" id="tplSave">احفظ كقالب</button></div>
+ <div class="acts"><button class="btn pri" id="slOk">تمام</button></div>`;
+ const bind=d=>{d.onclick=e=>{const b=e.target;if(b.dataset.tp!=null){ui.slots=JSON.parse(JSON.stringify(S.cfg.tpl[+b.dataset.tp].slots));closeDlg();rGrade();return}if(b.dataset.up){const i=+b.dataset.up;if(i>0)[cur[i-1],cur[i]]=[cur[i],cur[i-1]]}else if(b.dataset.del)cur.splice(+b.dataset.del,1);else if(b.id==='nsAdd'){const c=d.querySelector('#nsC').value;cur.push({d:c.startsWith('x')?0:(+d.querySelector('#nsW').value-ui.week),col:c})}
+  else if(b.id==='tplSave'){const nm=d.querySelector('#tplName').value.trim();if(!nm||!cur.length){toast('اكتب اسم للقالب',1);return}S.cfg.tpl.push({name:nm,slots:JSON.parse(JSON.stringify(cur))});persist('cfg');toast('اتحفظ القالب')}
+  else if(b.id==='slOk'){ui.slots=cur;closeDlg();rGrade();return}else return;const keep=d.querySelector('#nsW').value,kc=d.querySelector('#nsC').value,tn=d.querySelector('#tplName').value;d.innerHTML=draw();d.querySelector('#nsW').value=keep;d.querySelector('#nsC').value=kc;d.querySelector('#tplName').value=tn}};
+ dialog(draw(),bind)}
+function weekDlg(){const w=ui.week,wd=W(w);const f=wd.flag||{};
+ dialog(`<h3>الأسبوع ${ORD[w]} – ${fmt(wDate(w))}</h3>${['e','h'].map(c=>`<label class="row" style="margin-top:10px"><input type="checkbox" id="fl_${c}" ${f[c]!=null?'checked':''} style="width:22px;height:22px"> لا يوجد ${COLN[c]} في الأسبوع ده</label><input class="f" id="fr_${c}" style="width:100%;margin-top:6px" placeholder="السبب (هيتكتب بالطول في الكشف)" value="${esc(f[c]??'')}">`).join('')}
+ <p class="mute">الخانة اللي عليها «لا يوجد» ما بتدخلش في الحساب خالص، ومش بتتحسب صفر.</p><div class="acts"><button class="btn pri" id="wOk">حفظ</button><button class="btn" id="wNo">إلغاء</button></div>`,d=>{d.querySelector('#wNo').onclick=closeDlg;d.querySelector('#wOk').onclick=()=>{const x=Wm(w);x.flag=x.flag||{};for(const c of['e','h']){if(d.querySelector('#fl_'+c).checked)x.flag[c]=d.querySelector('#fr_'+c).value.trim()||(c==='e'?'لا يوجد تقييم في هذا الأسبوع':'لا يوجد واجب في هذا الأسبوع');else delete x.flag[c]}persist(wKey(w));closeDlg();rGrade()}})}
+function warnDlg(after){const wr=warnings();
+ dialog(`<h3>${wr.length?'فيه خانات لسه ما اترصدتش':'كل الخانات مرصودة ✓'}</h3>${wr.map(w=>`<div style="margin-top:10px"><b>${w.n?'الأسبوع '+ORD[w.n]+' – ':''}${COLN[w.c]}</b><div class="row" style="margin-top:4px">${w.m.map(s=>`<button class="chip" data-w="${w.n}" data-c="${w.c}" data-s="${s.id}">${s.n} ${esc(name3(s.name))}</button>`).join('')}</div></div>`).join('')}
+ <div class="acts">${after?'<button class="btn pri" id="goOn">اطبع برضو</button>':''}<button class="btn" id="wClose">${after?'ارجع':'تمام'}</button></div>`,d=>{d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='wClose')closeDlg();else if(b.id==='goOn'){closeDlg();after()}else if(b.dataset.s){const n=+b.dataset.w,c=b.dataset.c;closeDlg();if(n)ui.week=n;ui.slots=[{d:0,col:c}];go('grade');setTimeout(()=>focusStudent(b.dataset.s,true),80)}}})}
+
+/* ---------------- تنفيذ الأوامر (صوت/كتابة) ---------------- */
+function doUndo(){if(ui.lastAlias&&Date.now()-ui.lastAlias.at<120000){const k=K();if(k.alias){delete k.alias[ui.lastAlias.ak];persist(kKey())}ui.lastAlias=null}const u=ui.undo.pop();if(!u){toast('مفيش حاجة ترجع',1);return}
+ if(u.abs){const x=Wm(u.w);const d=x.days[u.i]||(x.days[u.i]={});d.ab=d.ab||{};if(u.prev)d.ab[u.sid]=u.prev;else delete d.ab[u.sid];d.st=u.prevSt;if(!d.st)delete d.st;persist(wKey(u.w));rAbs()}
+ else{setVal(u.w,u.sid,u.col,u.prev??null);while(u.grp&&ui.undo.length&&ui.undo[ui.undo.length-1].grp===u.grp){const x=ui.undo.pop();setVal(x.w,x.sid,x.col,x.prev??null)}if(ui.scr==='grade')patchRow(u.sid)}toast('اترجعت آخر خطوة')}
+function command(text,mode,src){text=text.trim();if(!text)return;
+ if(ui.pending){resolvePending(text);return}
+ const p=parse(text);
+ if(p.cmd==='undo'){doUndo();return}
+ if(p.cmd==='rev'&&mode==='grade'){ui.slots.reverse();rGrade();toast('اتعكس الترتيب');if(!p.name.length)return}
+ if(!p.name.length){if(mode==='grade'&&p.nums.length&&ui.lastSid){const ls=studs().find(s=>s.id===ui.lastSid);if(ls){const sl=slotsValid();let k=sl.findIndex(x=>{const w=slotW(x);return!(w&&colState(w,x.col)==='none')&&val(w,ls.id,x.col)==null});if(k<0||k+p.nums.length>sl.length)k=0;applyGrades(ls,p.nums,false,k);return}}toast('ما فهمتش الاسم',1);return}
+ const ak=aliasKey(p.name),al=(K().alias||{})[ak],as_=al&&studs().find(s=>s.id===al);if(as_){act(as_,p,mode);return}
+ const m=match(p.name);
+ if(!m.length){const g=match(p.name,true).slice(0,3);const heardT=`سمعت «${p.name.join(' ')}»`;if(g.length===1||(g.length>1&&g[0].sc-g[1].sc>=.15)){learn(ak,g[0].s.id);ui.lastAlias={ak,at:Date.now()};ui.guessNote=`سمعت «${p.name.join(' ')}» = `;act(g[0].s,p,mode);ui.guessNote='';return}
+  if(g.length){choose(g.map(r=>r.s),p,mode,heardT+'، تقصد؟',ak,true);return}
+  if(src!=='dict'||p.nums.length||mode==='abs'){choose(studs(),p,mode,heardT+'، مين قصدك؟',ak,true);return}
+  toast(`مفيش طالب اسمه «${p.name.join(' ')}»`,1);return}
+ if(m.length>1){choose(m.map(r=>r.s),p,mode);return}
+ act(m[0].s,p,mode)}
+function act(s,p,mode){if(mode==='abs')markAbs(s,p.exc);else if(p.nums.length)applyGrades(s,p.nums);else{ui.lastSid=s.id;ui.lastAt=Date.now();showLast();focusStudent(s.id,true);toast(`${s.n} · ${name3(s.name)}`)}}
+const aliasKey=nm=>mergeToks(nm).map(t=>t.replace(/\s/g,'')).join(' ');
+function learn(ak,sid){if(!ak)return;const k=K();k.alias=k.alias||{};k.alias[ak]=sid;persist(kKey())}
+function choose(list,p,mode,title,ak,teach){ui.pending={list,p,mode,ak,teach};
+ dialog(`<h3>${esc(title||'تقصد مين؟')}</h3>${list.map((s,i)=>`<button class="btn opt" data-i="${i}">${s.n} · ${esc(s.name)}</button>`).join('')}<p class="mute">${teach?'اختار الطالب الصح، والتطبيق هيفتكر إن الكلام ده معناه الطالب ده المرة الجاية.':'ممكن تختار باللمس أو تقول الاسم اللي بيفرّق بينهم.'}</p><div class="acts"><button class="btn" id="cNo">إلغاء</button></div>`,d=>{d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cNo'){closeDlg();return}if(b.dataset.i!=null){const pd_=ui.pending;closeDlg();const st=pd_.list[+b.dataset.i];if(pd_.teach)learn(pd_.ak,st.id);act(st,pd_.p,pd_.mode);setTimeout(()=>{if(!$('#ov').classList.contains('on')&&!(document.activeElement&&document.activeElement.classList.contains('gi')))$(pd_.mode==='abs'?'#aSearch':'#gSearch').focus({preventScroll:true})},80)}}})}
+function resolvePending(text){const pd_=ui.pending;const q=parse(text);if(q.cmd==='undo'){closeDlg();return}
+ const words=(q.name.length?q.name:norm(text).split(/\s+/));let best=null,bs=0,second=0;
+ for(const s of pd_.list){const tt=ntoks(s.name);let sc=0;for(const w of words)sc=Math.max(sc,...tt.map(t=>sim(w,t)));if(sc>bs){second=bs;bs=sc;best=s}else if(sc>second)second=sc}
+ if(best&&bs>=.7&&bs-second>=.1){closeDlg();if(pd_.teach)learn(pd_.ak,best.id);const p=pd_.p;if(q.nums.length)p.nums=q.nums;act(best,p,pd_.mode)}else toast('لسه مش واضح، اختار باللمس',1)}
+function applyGrades(s,nums,force,off){off=off||0;const sl=slotsValid().slice(off);ui.lastSid=s.id;ui.lastAt=Date.now();
+ if(nums.length>sl.length){
+  if(nums.length===2&&sl.length===1&&typeof nums[0]==='number'&&nums[1]===.5)nums=[nums[0]+.5];else{toast(`قلت ${nums.length} أرقام والخانات ${sl.length} بس`,1);focusStudent(s.id,false);return}}
+ if(nums.length===1&&sl.length>=2&&typeof nums[0]==='number'&&!validV(sl[0].col,nums[0])){const str=String(nums[0]);const opts=[];for(let i=1;i<str.length;i++){const a=+str.slice(0,i),b=+str.slice(i);if(validV(sl[0].col,a)&&validV(sl[1].col,b))opts.push([a,b])}if(nums[0]>20&&nums[0]<30&&validV(sl[0].col,20)&&validV(sl[1].col,nums[0]-20))opts.unshift([20,nums[0]-20]);
+  if(opts.length){dialog(`<h3>سمعت ${nums[0]} لـ ${esc(name3(s.name))}</h3><p>تقصد؟</p>${opts.map((o,i)=>`<button class="btn opt" data-i="${i}">${COLN[sl[0].col]} ${o[0]}  |  ${COLN[sl[1].col]} ${o[1]}</button>`).join('')}<div class="acts"><button class="btn" id="cNo">إلغاء</button></div>`,d=>{d.onclick=e=>{const b=e.target.closest('button');if(!b)return;closeDlg();if(b.dataset.i!=null)applyGrades(s,opts[+b.dataset.i],false,off)}});return}}
+ for(let i=0;i<nums.length;i++)if(!validV(sl[i].col,nums[i])){toast(`${nums[i]} مش ينفع في ${COLN[sl[i].col]} (من ${maxOf(sl[i].col)})`,1);focusStudent(s.id,false);return}
+ const parts=[];for(let i=0;i<nums.length;i++){const w=slotW(sl[i]);if(w&&colState(w,sl[i].col)==='none'){toast(`أسبوع ${w} مفيهوش ${COLN[sl[i].col]}`,1);return}}
+ if(!force){const cf=[];for(let i=0;i<nums.length;i++){const w=slotW(sl[i]),pv=val(w,s.id,sl[i].col);if(pv!=null&&pv!==nums[i]){const ab=sl[i].col==='e'&&w?absOnEv(w,s.id):null;cf.push(`<p><b>${esc(slotLbl(sl[i]))}:</b> فيها <b>${esc(pv)}</b> ← <b>${esc(nums[i])}</b>${ab?`<br><span style="color:var(--red)">مسجّل ${ab==='x'?'غياب بعذر':'غياب'} يوم ${DAYS[evDay(w)]} (يوم التقييم)</span>`:''}</p>`)}}
+  if(cf.length){dialog(`<h3>${esc(name3(s.name))}: الخانة فيها درجة</h3>${cf.join('')}<div class="acts"><button class="btn" id="rpNo">سيبها</button><button class="btn pri" id="rpYes">استبدل</button></div>`,d=>{d.onclick=e=>{const b=e.target.closest('button');if(!b)return;closeDlg();if(b.id==='rpYes')applyGrades(s,nums,true,off);else{focusStudent(s.id,false);toast('ما اتغيرش حاجة')}}});return}}
+ const grp=uid();for(let i=0;i<nums.length;i++){const w=slotW(sl[i]);ui.undo.push({grp,w,sid:s.id,col:sl[i].col,prev:val(w,s.id,sl[i].col)});setVal(w,s.id,sl[i].col,nums[i]);parts.push(`${COLN[sl[i].col]} ${nums[i]}`)}
+ patchRow(s.id);focusStudent(s.id,false);toast(`${ui.guessNote||''}${name3(s.name)} ← ${parts.join(' | ')} ✓${ui.guessNote?' (قول «إلغاء» لو غلط)':''}`)}
+$('#gSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();command(e.target.value,'grade');e.target.value='';sugg()}});
+/* ---------------- اقتراحات الأسماء ---------------- */
+function sugg(){const box=$('#sugg'),el=$('#gSearch');const raw=el.value;const q=norm(raw).trim();
+ if(!q||/\d/.test(q)||ui.scr!=='grade'){box.innerHTML='';return}
+ const qs=q.split(/\s+/).map(t=>t.replace(/^ال(?=..)/,'')).filter(Boolean);const res=[];
+ for(const s of studs()){const tt=ntoks(s.name);let ok=true,sc=0;
+  for(let j=0;j<qs.length;j++){const k=tt.findIndex(t=>t.startsWith(qs[j])||t.replace(/^ال/,'').startsWith(qs[j]));if(k<0){ok=false;break}sc+=k===j?0:k+1}
+  if(ok)res.push({s,sc})}
+ res.sort((a,b)=>a.sc-b.sc||a.s.n-b.s.n);
+ box.innerHTML=res.map(r=>`<button type="button" role="option" data-sid="${r.s.id}"><span class="sn">${r.s.n}</span><span>${esc(r.s.name)}</span></button>`).join('')||`<div class="mute" style="padding:10px 12px">مفيش اسم بيبدأ بـ «${esc(raw.trim())}»</div>`}
+function pickStudent(sid){const s=studs().find(x=>x.id===sid);if(!s)return;const el=$('#gSearch');el.value='';sugg();heard('');
+ ui.lastSid=s.id;ui.lastAt=Date.now();showLast();focusStudent(s.id,false);
+ const ins=[...document.querySelectorAll('#lastBox .gi:not(:disabled)')];const i=ins.find(x=>!x.value)||ins[0];
+ if(i)setTimeout(()=>{i.focus({preventScroll:true});try{i.select()}catch(e){}},60);toast(`${s.n} · ${name3(s.name)}`)}
+$('#lastBox').addEventListener('mousedown',e=>{if(e.target.closest('[data-mw]'))e.preventDefault()});
+$('#lastBox').addEventListener('click',e=>{const b=e.target.closest('[data-mw]');if(!b)return;const n=+b.dataset.mw,c=b.dataset.mc,sid=ui.lastSid;
+ const ns={d:n?n-ui.week:0,col:c};const sl=slotsValid();if(!sl.some(x=>slotW(x)===slotW(ns)&&x.col===c))sl.push(ns);ui.slots=sl;rGrade();
+ const k=slotsValid().findIndex(x=>slotW(x)===slotW(ns)&&x.col===c);const i=document.querySelector(`#lastBox .lr[data-sid="${sid}"] .gi[data-i="${k}"]`);if(i){i.focus({preventScroll:true});setTimeout(()=>pinInput($('#gSearch')),60)}toast('اتضافت خانة '+slotLbl(ns))});
+$('#sugg').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('button[data-sid]');if(b)pickStudent(b.dataset.sid)});
+$('#gSearch').addEventListener('input',e=>{const el=e.target,v=el.value.trim(),af=ui.autoFrom;
+ /* نقطة بعد ما آخر خانة نقلت لخانة الاسم = نص درجة للخانة الأخيرة */
+ if((v==='.'||v===','||v==='٫')&&af&&af.box==='#lastBox'&&Date.now()-af.at<4000){el.value='';ui.autoFrom=null;const p2=document.querySelector(`#lastBox .lr[data-sid="${af.sid}"] .gi[data-i="${af.k}"]`);if(p2){p2.focus({preventScroll:true});p2.value=p2.value+'.';try{p2.setSelectionRange(p2.value.length,p2.value.length)}catch(x){}}sugg();return}
+ sugg()});
+$('#gSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sugg').innerHTML=''}});
+
+/* ---------------- الصوت ---------------- */
+let dict=null,noLang=false;
+const dictOn=()=>!!(dict&&dict.active());
+function micUI(live){for(const id of['#mic','#mic2']){const b=$(id);b.classList.toggle('live',live);if(id==='#mic2')b.textContent=live?'⏹':'🎤'}}
+function micClick(){if(!dict){voiceHelp();return}if(dict.active()){dict.stop().catch(()=>{});return}
+ dict.start(noLang?undefined:{language:'ar'}).catch(err=>{const c=err&&err.code;if(c==='unavailable'&&!noLang){noLang=true;toast('دوس على الميكروفون تاني',1)}else if(c==='not_granted')toast('الميكروفون مقفول للصفحة دي',1);else if(c!=='stopped')toast('الصوت مش متاح دلوقتي',1)})}
+function voiceHelp(){const inp=ui.scr==='abs'?'#aSearch':'#gSearch';dialog(`<h3>الرصد بالصوت</h3><p>الميكروفون الداخلي مش متاح في الصفحة دي، فاستخدم الكتابة بالصوت اللي في جهازك. التطبيق هيفهم الكلام ويرصده لوحده من غير ما تدوس Enter.</p><p><b>على اللابتوب:</b> دوس في خانة الاسم، وبعدين اضغط <b>زرار الويندوز + H</b> مع بعض. هيفضل يسمع، وكل جملة تقولها ("منى أحمد 18 على 5") بتترصد لوحدها.</p><p><b>على الموبايل:</b> دوس في خانة الاسم، وبعدين دوس على <b>علامة المايك في الكيبورد</b>.</p><div class="acts"><button class="btn pri" id="vhOk">تمام</button></div>`,d=>{d.querySelector('#vhOk').onclick=()=>{closeDlg();$(inp).focus()}})}
+for(const [id,mode] of [['#gSearch','grade'],['#aSearch','abs']]){const el=$(id);let tm=null,voice=false;
+ el.addEventListener('input',e=>{if(e.inputType==='insertReplacementText'||((e.inputType==='insertText'||e.inputType==='insertCompositionText')&&e.data&&e.data.length>=3))voice=true;else if(e.inputType==='insertText'&&e.data&&e.data.length===1&&!/\s/.test(e.data))voice=voice&&false;clearTimeout(tm);if(!voice)return;tm=setTimeout(()=>{const v=el.value.trim();if(v){heard(v);command(v,mode);el.value='';if(mode==='grade')sugg()}voice=false;setTimeout(()=>{const ae=document.activeElement;if(!$('#ov').classList.contains('on')&&!(ae&&ae.classList.contains('gi'))){el.focus({preventScroll:true});setTimeout(()=>pinInput(el),60)}},60)},1300)});
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(tm);voice=false}})}
+$('#mic').addEventListener('click',micClick);$('#mic2').addEventListener('click',micClick);
+function heard(t){(ui.scr==='abs'?$('#heard2'):$('#heard')).textContent=t?('🎙 '+t):''}
+function initDict(){if(!window.claude||!claude.use)return;claude.use('dictation').then(d=>{if(!d)return;dict=d;$('#mic').style.display='flex';$('#mic2').style.display='';
+ d.onPartial(({text})=>heard(text));
+ d.onFinal(({text})=>{heard(text.trim());command(text,ui.scr==='abs'?'abs':'grade','dict')});
+ d.onState(({state,reason})=>{micUI(state!=='idle');if(state==='idle'&&reason==='hidden')toast('الاستماع وقف لما الشاشة اتقفلت، دوس الميكروفون تاني');else if(state==='idle'&&reason==='time_limit')toast('عدّت ساعة، دوس الميكروفون تاني');else if(state==='idle'&&reason==='unavailable'){if(!noLang){noLang=true;toast('دوس على الميكروفون تاني',1)}}})}).catch(()=>{})}
+
+/* ---------------- شاشة الغياب ---------------- */
+function rAbs(){const t=T();weekOpts($('#aWeek'),ui.aWeek);const w=ui.aWeek,wd=W(w),ds=actDays(w);
+ if(ui.aDay==null||!ds.includes(ui.aDay)){const td=today();let pick=ds.find(i=>+dDate(w,i)===+td);if(pick==null)pick=ds.find(i=>!(wd.days[i]&&wd.days[i].st));ui.aDay=pick??ds[0]}
+ $('#dayBar').innerHTML=[0,1,2,3,4].map(i=>{if(!daysOf(w)[i])return`<button class="chip" data-off="${i}" style="opacity:.55;border-style:dashed">${DAYS[i]} (مش محسوب)</button>`;const d=wd.days[i]||{};const lab=d.st==='done'?' ✓':d.st==='off'?' · إجازة':'';return`<button class="chip${i===ui.aDay?' on':''}" data-day="${i}">${DAYS[i]} ${fmtS(dDate(w,i))}${lab}</button>`}).join('');
+ const d=wd.days[ui.aDay]||{};const nAb=d.ab?Object.keys(d.ab).length:0;
+ $('#dayAct').innerHTML=d.st==='off'?`<span class="mute">اليوم ده إجازة ومش محسوب.</span><button class="btn sm" id="dOn">رجّعه يوم دراسي</button>`:`<button class="btn ${d.st==='done'?'':'pri'} sm" id="dAll">${d.st==='done'?'اليوم مقفول ✓':'الكل حاضر – اقفل اليوم'}</button>${nAb?'':`<button class="btn sm" id="dOff">إجازة</button>`}${d.st==='done'&&!nAb?'<button class="btn sm" id="dReopen">افتحه تاني</button>':''}<button class="btn sm" id="dDays">الأيام المحسوبة</button>`;
+ const manual=hasManualA(w);
+ $('#aInfo').innerHTML=manual?`<div class="note warn">الأسبوع ده فيه درجات مواظبة متكتبة يدوي، فهي اللي بتتحسب بدل الغياب.</div>`:'';
+ const gt='grid-template-columns:28px minmax(0,1fr) 96px 44px';
+ let h=`<div class="lh" style="${gt}"><span>م</span><span>الاسم</span><span style="text-align:center">${DAYS[ui.aDay]}</span><span style="text-align:center">مواظبة</span></div>`;
+ const row=s=>{const a=d.ab&&d.ab[s.id];const r=attCalc(w,s.id);const v=val(w,s.id,'a');
+  return `<div class="lr${ui.hit===s.id?' hit':''}" data-sid="${s.id}" style="${gt}"><span class="n">${s.n}</span><span class="nm">${esc(s.name)}</span><button class="btn sm" data-ab="${s.id}" ${d.st==='off'?'disabled':''} style="${a==='u'?'background:var(--red);color:#fff;border-color:var(--red)':a==='x'?'background:var(--warnbg);color:var(--warn)':''}">${a==='u'?'غياب':a==='x'?'بعذر':'حاضر'}</button><span class="${v==null?'ro miss':'ro'}">${v??(r.st==='open'?'…':'')}</span></div>`};
+ for(const s of studs())h+=row(s);
+ $('#aList').innerHTML=h;
+ const ls=ui.lastAbs&&studs().find(x=>x.id===ui.lastAbs);$('#aLast').innerHTML=ls?`<div class="mute" style="margin-top:6px">آخر طالب اترصد</div><div class="list" style="margin-top:4px;border-color:var(--blue)">${row(ls)}</div>`:'';
+ nagDays()}
+function nagDays(){const w=ui.aWeek,i=ui.aDay;const key=w+'_'+i;if(ui.nagged[key]||$('#ov').classList.contains('on'))return;const od=openDays(w,i);if(!od.length)return;ui.nagged[key]=1;
+ dialog(`<h3>أيام قبل كده ما اترصدش غيابها</h3><p>${od.slice(0,8).map(o=>`${DAYS[o.i]} ${fmtS(dDate(o.n,o.i))} (أ${o.n})`).join('، ')}${od.length>8?` و${od.length-8} كمان`:''}</p><p class="mute">الكل كانوا حاضرين فيها، ولا نسيت ترصدها؟</p><div class="acts"><button class="btn pri" id="oAll">الكل كانوا حاضرين</button><button class="btn" id="oOpen">افتح أول يوم</button><button class="btn" id="oLater">بعدين</button></div>`,d=>{d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='oAll'){for(const o of od){const x=Wm(o.n);(x.days[o.i]||(x.days[o.i]={})).st='done';persist(wKey(o.n))}closeDlg();toast(`اتقفل ${od.length} يوم`);rAbs()}else if(b.id==='oOpen'){closeDlg();ui.aWeek=od[0].n;ui.aDay=od[0].i;ui.nagged[od[0].n+'_'+od[0].i]=1;rAbs()}else if(b.id==='oLater')closeDlg()}})}
+function markAbs(s,exc){const w=ui.aWeek,i=ui.aDay;const x=Wm(w);const d=x.days[i]||(x.days[i]={});if(d.st==='off'){toast('اليوم ده إجازة',1);return}d.ab=d.ab||{};
+ ui.undo.push({abs:1,w,i,sid:s.id,prev:d.ab[s.id],prevSt:d.st});d.ab[s.id]=exc?'x':'u';d.st='done';persist(wKey(w));ui.hit=s.id;ui.lastAbs=s.id;rAbs();
+ toast(`${ui.guessNote||''}${name3(s.name)} ← ${exc?'غياب بعذر':'غياب'} ✓${ui.guessNote?' (قول «إلغاء» لو غلط)':''}`)}
+function daysDlg(){const t=T();t.sched=t.sched||[];const cur=daysOf(ui.aWeek);
+ const chg=t.sched.map((c,k)=>`<div class="row" style="margin-top:6px"><span>من الأسبوع ${c.from}: ${DAYS.filter((_,i)=>c.days[i]).join('، ')}</span><button class="btn sm red" data-sd="${k}">شيل التغيير</button></div>`).join('');
+ dialog(`<h3>الأيام المحسوبة في الغياب</h3><p class="mute">علّم على أيام الحصص بتاعتك. خصم الغياب بيتحسب على الأيام المعلّم عليها بس.</p>${DAYS.map((d,i)=>`<label class="row" style="margin-top:8px;font-size:17px"><input type="checkbox" data-dd="${i}" ${cur[i]?'checked':''} style="width:24px;height:24px"> ${d}</label>`).join('')}
+ <label class="l" style="margin-top:12px">يتطبق من<select class="f" id="ddFrom"><option value="1">أول الترم (كل الأسابيع)</option>${range(2,t.weeks).map(n=>`<option value="${n}">الأسبوع ${ORD[n]||n} وانت طالع</option>`).join('')}</select></label>
+ <p class="mute">لو الجدول اتغيّر في نص الترم، اختار الأسبوع اللي التغيير بدأ منه، والأسابيع اللي قبله تفضل على الجدول القديم.</p>
+ ${chg?`<h3>تغييرات الجدول</h3>${chg}`:''}<div class="acts"><button class="btn pri" id="ddOk">حفظ</button><button class="btn" id="ddNo">إلغاء</button></div>`,d=>{d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='ddNo'){closeDlg();return}
+  if(b.dataset.sd!=null){t.sched.splice(+b.dataset.sd,1);persist('cfg');closeDlg();ui.aDay=null;rAbs();daysDlg();return}
+  if(b.id==='ddOk'){const v=[...d.querySelectorAll('[data-dd]')].map(x=>x.checked);if(!v.some(Boolean)){toast('اختار يوم واحد على الأقل',1);return}const from=+d.querySelector('#ddFrom').value;
+   if(from===1){t.days=v;t.sched=[]}else{t.sched=t.sched.filter(c=>c.from<from);t.sched.push({from,days:v});t.sched.sort((x,y)=>x.from-y.from)}
+   persist('cfg');closeDlg();ui.aDay=null;rAbs();toast(from===1?'اتغيرت الأيام لكل الترم ✓':`الجدول الجديد من الأسبوع ${from} ✓`)}}})}
+$('#dayBar').addEventListener('contextmenu',e=>{if(e.target.closest('.chip')){e.preventDefault();daysDlg()}});
+$('#aWeek').addEventListener('change',e=>{ui.aWeek=+e.target.value;ui.aDay=null;rAbs()});
+$('#s-abs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=ui.aWeek,i=ui.aDay;
+ if(b.dataset.off!=null||b.id==='dDays'){daysDlg();return}
+ if(b.dataset.day!=null){ui.aDay=+b.dataset.day;rAbs();return}
+ if(b.dataset.ab){const x=Wm(w);const d=x.days[i]||(x.days[i]={});d.ab=d.ab||{};const cur=d.ab[b.dataset.ab];ui.undo.push({abs:1,w,i,sid:b.dataset.ab,prev:cur,prevSt:d.st});if(!cur)d.ab[b.dataset.ab]='u';else if(cur==='u')d.ab[b.dataset.ab]='x';else delete d.ab[b.dataset.ab];d.st='done';persist(wKey(w));rAbs();return}
+ const x=Wm(w);const d=x.days[i]||(x.days[i]={});
+ if(b.id==='dAll'){d.st='done';persist(wKey(w));rAbs();toast('اتقفل اليوم ✓')}
+ else if(b.id==='dOff'){d.st='off';persist(wKey(w));rAbs()}
+ else if(b.id==='dOn'||b.id==='dReopen'){delete d.st;persist(wKey(w));rAbs()}});
+$('#aSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();command(e.target.value,'abs');e.target.value=''}});
+
+/* ---------------- الكشوف ---------------- */
+function sheetList(){const t=T(),L=[{k:'c1',lab:'الغلاف',type:'cover',weeks:[]},{k:'c2',lab:'محضر فتح سجل',type:'open',weeks:[]}];const r=t.weeks%4,full=t.weeks-(r===1?1:0);
+ for(let a=1;a<=full;a+=4){const b=Math.min(a+3,full);L.push({k:'a'+a,lab:`غياب ${a}–${b}`,type:'a',weeks:range(a,b)});L.push({k:'g'+a,lab:`درجات ${a}–${b}`,type:'g',weeks:range(a,b)})}
+ L.push({k:'af',lab:r===1?`غياب ${t.weeks} + الإجمالي`:'إجمالي الغياب',type:'af',weeks:r===1?[t.weeks]:[]});
+ L.push({k:'f',lab:r===1?`درجات ${t.weeks} + المجمع`:'المجمع النهائي',type:'f',weeks:r===1?[t.weeks]:[]});return L}
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+function rSheets(){const L=sheetList();if(!CA)loadCert().then(()=>{if(ui.scr==='sheets')rSheets()}).catch(()=>{});if(!ui.sheet||!L.find(x=>x.k===ui.sheet)){const cw=curWeek();const g=L.find(x=>x.type==='g'&&x.weeks.includes(cw));ui.sheet=(g||L[0]).k}
+ $('#shBar').innerHTML=L.map((x,i)=>`<button class="chip${x.k===ui.sheet?' on':''}" data-k="${x.k}"><span class="pn">${i+1}</span>${x.lab}</button>`).join('');
+ {const i=L.findIndex(x=>x.k===ui.sheet);$('#pvNum').innerHTML=`<b>${i+1}</b><span>${esc(L[i].lab)}</span>`}
+ const sh=L.find(x=>x.k===ui.sheet);const pv=$('#pv');pv.innerHTML=pageHtml(sh);const pg=pv.querySelector('.page');fitNames(pg);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitNames(pv.querySelector('.page')));const fit=()=>{const sc=pv.clientWidth/794;pg.style.transform=`scale(${sc})`;pv.style.height=1123*sc+'px'};fit();if(!pv._ro){pv._ro=new ResizeObserver(()=>{const p=pv.querySelector('.page');if(p){const sc=pv.clientWidth/794;p.style.transform=`scale(${sc})`;pv.style.height=1123*sc+'px'}});pv._ro.observe(pv)}}
+$('#shBar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){ui.sheet=b.dataset.k;rSheets()}});
+function pHead(title){const t=T(),h=t.hdr;return`<div class="ph"><div>${esc(h.adm)}<br>${esc(h.sch)}</div><div>المادة / ${esc(h.subj)}</div></div><div class="pt">${title}</div>`}
+const pFoot=()=>`<div class="pf">معلم المادة / ${esc(T().hdr.teacher)}</div>`;
+function rowH(){const n=studs().length;return Math.max(14,Math.min(27,Math.floor(900/Math.max(n,1))))}
+function fitNames(root){if(!root)return;const rg=document.createRange();for(const td of root.querySelectorAll('td.nm')){let f=parseFloat(td.style.fontSize)||13,k=0;const tw=()=>{rg.selectNodeContents(td);const cr=td.getBoundingClientRect(),sc=cr.width/(td.offsetWidth||1)||1;return rg.getBoundingClientRect().width/sc+7>td.offsetWidth};while(tw()&&f>8&&k++<14){f-=.5;td.style.fontSize=f+'px'}}}
+function nmFs(nm,w){const L=String(nm).length;return Math.max(9.5,Math.min(13.5,Math.floor((w-8)/(L*0.5)*2)/2))}
+function pageHtml(sh){if(sh.type==='cover'){const h=T().hdr;const f=(y,v)=>`<div class="cvv" style="top:${y}px">${esc(v||'')}</div>`;return`<div class="page cvp"><img src="intro1.jpg" alt="">${f(663,h.coverTeacher)}${f(723,h.subj)}${f(783,h.grade)}${f(843,String(C().name).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]))}</div>`}
+ if(sh.type==='open')return`<div class="page cvp"><img src="intro2.jpg" alt=""></div>`;if(sh.type==='g'||sh.type==='f')return gradePage(sh);return absPage(sh)}
+function gradePage(sh){const t=T(),cls=C().name,st=studs(),rh=rowH(),fin=sh.type==='f';const ws=sh.weeks;
+ let colg=`<colgroup class="g"><col style="width:30px"></colgroup><colgroup class="g"><col style="width:${fin?172:186}px"></colgroup>`;let h1=`<tr><th rowspan="3" class="big">م</th><th rowspan="3" class="big">الاسم</th>`,h2='<tr>',h3='<tr>';
+ for(const n of ws){colg+='<colgroup class="g">'+'<col>'.repeat(4)+'</colgroup>';h1+=`<th colspan="4" style="font-size:10.5px;padding:1px;white-space:normal;line-height:1.25">الأسبوع ${ORD[n]} ${fmt(wDate(n))}</th>`;for(const c of['e','h','a'])h2+=`<th style="height:62px"><div class="v">${COLF[c]}</div></th>`;h2+=`<th><div class="v">المجموع</div></th>`;h3+=`<th>${t.max.e}</th><th>${t.max.h}</th><th>${t.max.a}</th><th class="tr">${t.max.e+t.max.h+t.max.a}</th>`}
+ if(fin){colg+='<colgroup class="g">'+'<col>'.repeat(4)+'</colgroup><colgroup class="g">'+'<col>'.repeat(3)+'</colgroup><colgroup class="g"><col></colgroup><colgroup class="g"><col><col></colgroup>';h1+=`<th colspan="4">متوسط الفصل الدراسي</th><th colspan="3">اختبارات</th><th rowspan="2" class="y"><div class="v" style="font-size:12px">الإجمالي</div></th><th colspan="2" style="font-size:10px">أيام الغياب</th>`;for(const c of['e','h','a'])h2+=`<th class="y" style="height:62px"><div class="v">${COLF[c]}</div></th>`;h2+=`<th class="y"><div class="v">المجموع</div></th><th class="y"><div class="v">الأول</div></th><th class="y"><div class="v">الثاني</div></th><th class="y"><div class="v">المجموع</div></th><th><div class="v">بدون عذر</div></th><th><div class="v">بعذر</div></th>`;h3+=`<th class="gr">${t.max.e}</th><th class="gr">${t.max.h}</th><th class="gr">${t.max.a}</th><th class="gr tr">${t.max.e+t.max.h+t.max.a}</th><th class="gr">${t.xmax}</th><th class="gr">${t.xmax}</th><th class="gr tr">${2*t.xmax}</th><th class="gr tr">${t.max.e+t.max.h+t.max.a+2*t.xmax}</th><th></th><th></th>`}
+ h1+='</tr>';h2+='</tr>';h3+='</tr>';
+ let body='';st.forEach((s,ri)=>{body+=`<tr style="height:${rh}px"><td>${s.n}</td><td class="nm" style="font-size:${nmFs(s.name,fin?172:186)}px">${esc(s.name)}</td>`;
+  for(const n of ws){for(const c of['e','h','a']){const cs=colState(n,c);if(cs==='none'){if(ri===0)body+=`<td rowspan="${st.length}" class="sh"><div class="vv">${esc(W(n).flag[c])}</div></td>`;continue}const v=cs==='active'?val(n,s.id,c):null;body+=`<td>${v??''}</td>`}const tt=weekTotal(n,s.id);body+=`<td class="tr">${tt??''}</td>`}
+  if(fin){const f=finalOf(s.id),ab=absCount(s.id);body+=`<td>${f.e??''}</td><td>${f.h??''}</td><td>${f.a??''}</td><td class="tr">${f.s40??''}</td><td>${f.x1??''}</td><td>${f.x2??''}</td><td class="tr">${f.s30??''}</td><td class="tr">${f.t70??''}</td><td>${ab.u||''}</td><td>${ab.x||0}</td>`}
+  body+='</tr>'});
+ return`<div class="page">${pHead(`سجل رصد درجات فصل ${esc(cls)}`)}<table>${colg}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table>${pFoot()}</div>`}
+function absPage(sh){const t=T(),st=studs(),rh=rowH(),fin=sh.type==='af',ws=sh.weeks;
+ const nw=fin?(ws.length?330:360):182,dw=fin?(ws.length?'style="width:46px"':''):'';
+ let colg=`<colgroup class="g"><col style="width:${fin?32:26}px"></colgroup><colgroup class="g"><col style="width:${nw}px"></colgroup>`;let h1=`<tr><th rowspan="3" class="big">م</th><th rowspan="3" class="big">الاسم</th>`,h2='<tr>',h3='<tr>';
+ for(const n of ws){colg+='<colgroup class="g">'+`<col ${dw}>`.repeat(5)+'</colgroup>';h1+=`<th colspan="5" style="font-size:10.5px;white-space:normal">الأسبوع ${ORD[n]} ${fmt(wDate(n))}</th>`;for(let i=0;i<5;i++){const on=daysOf(n)[i];h2+=`<th class="${on?'':'sh'}" style="height:62px"><div class="v">${DAYS[i]}</div></th>`;h3+=`<th class="${on?'':'sh'}">${dDate(n,i).getDate()}</th>`}}
+ if(fin){colg+='<colgroup class="g"><col><col><col></colgroup>';h1+=`<th colspan="3">إجمالي الغياب</th>`;h2+=`<th rowspan="2" class="bl" style="height:70px"><div class="v" style="font-size:12px">غياب بعذر</div></th><th rowspan="2" class="bl"><div class="v" style="font-size:12px">بدون عذر</div></th><th rowspan="2" class="bl"><div class="v" style="font-size:12px">الإجمالي</div></th>`}
+ h1+='</tr>';h2+='</tr>';h3+='</tr>';
+ let body='';st.forEach((s,ri)=>{body+=`<tr style="height:${rh}px"><td>${s.n}</td><td class="nm" style="font-size:${fin?Math.min(15,nmFs(s.name,nw)+1.5):nmFs(s.name,nw)}px">${esc(s.name)}</td>`;
+  for(const n of ws){const w=W(n);for(let i=0;i<5;i++){if(!daysOf(n)[i]){body+=`<td class="sh"></td>`;continue}const d=w.days[i]||{};if(d.st==='off'){if(ri===0)body+=`<td rowspan="${st.length}" class="sh"><div class="vv">إجازة</div></td>`;continue}const a=d.ab&&d.ab[s.id];body+=`<td style="font-weight:700">${a==='u'?'غ':a==='x'?'ع':''}</td>`}}
+  if(fin){const ab=absCount(s.id);body+=`<td>${ab.x||0}</td><td>${ab.u||''}</td><td class="tr">${ab.u+ab.x||''}</td>`}
+  body+='</tr>'});
+ return`<div class="page">${pHead(`سجل رصد غياب فصل ${esc(C().name)}`)}<table>${colg}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table><div class="pf" style="margin-top:4px;font-weight:400">غ = غياب بدون عذر · ع = غياب بعذر</div>${pFoot()}</div>`}
+let libs=null;function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function getLibs(){return libs||(libs=Promise.all([loadScript('html-to-image.js'),loadScript('jspdf.umd.min.js')]).catch(e=>{libs=null;throw e}))}
+function pdfLines(pg){const P=pg.getBoundingClientRect(),k=210/794,M=new Map();
+ const add=(x1,y1,x2,y2,w)=>{const a=[(x1-P.left)*k,(y1-P.top)*k,(x2-P.left)*k,(y2-P.top)*k].map(v=>Math.round(v*100)/100);const key=a.join(',');if(!(M.get(key)>=w))M.set(key,w)};
+ const tb=pg.querySelector('table'),T=tb.getBoundingClientRect();
+ for(const c of tb.querySelectorAll('th,td')){const r=c.getBoundingClientRect(),h=c.tagName==='TH'?2.2:.8;add(r.left,r.top,r.right,r.top,h);add(r.left,r.bottom,r.right,r.bottom,h);add(r.left,r.top,r.left,r.bottom,.8);add(r.right,r.top,r.right,r.bottom,.8)}
+ const row=tb.tBodies[0]&&tb.tBodies[0].rows[0];if(row){const xs=[];for(const c of row.cells){const r=c.getBoundingClientRect();for(let i=0;i<(c.colSpan||1);i++)xs.push(r)}let i=0;for(const g of tb.querySelectorAll('colgroup')){const n=g.querySelectorAll('col').length,a=xs[i],b=xs[i+n-1];if(a&&b){add(a.right,T.top,a.right,T.bottom,2.2);add(b.left,T.top,b.left,T.bottom,2.2)}i+=n}}
+ add(T.left,T.top,T.right,T.top,2.6);add(T.left,T.bottom,T.right,T.bottom,2.6);add(T.left,T.top,T.left,T.bottom,2.6);add(T.right,T.top,T.right,T.bottom,2.6);
+ return[...M].map(([key,w])=>[...key.split(',').map(Number),w*k]).sort((p,q)=>p[4]-q[4])}
+let ttfP=null;function vecFonts(pdf){return(ttfP||(ttfP=loadScript('cairo-ttf.js').catch(e=>{ttfP=null;throw e}))).then(()=>{for(const w of[7,8,9]){pdf.addFileToVFS('C'+w+'.ttf',window.CAIRO_TTF[w]);pdf.addFont('C'+w+'.ttf','C'+w,'normal')}})}
+function bfix(s){if(!/[\u0600-\u06FF]/.test(s))return s;const m=s.match(/^([\s\/\\:·.,=\-–]*)([\s\S]*?)([\s\/\\:·.,=\-–]*)$/);return m?(m[3].trim()?m[3].trim()+' ':'')+m[2]+(m[1].trim()?' '+m[1].trim():''):s}
+function vecPage(pdf,pg,vl){const P=pg.getBoundingClientRect(),k=210/794,X=v=>(v-P.left)*k,Y=v=>(v-P.top)*k,rgb=c=>(c.match(/[\d.]+/g)||[]).map(Number);
+ for(const c of pg.querySelectorAll('th,td')){const[r,g,b,a=1]=rgb(getComputedStyle(c).backgroundColor);if(r==null||a===0||(r>250&&g>250&&b>250))continue;const B=c.getBoundingClientRect();pdf.setFillColor(r,g,b);pdf.rect(X(B.left),Y(B.top),B.width*k,B.height*k,'F')}
+ pdf.setDrawColor(0,0,0);pdf.setLineCap('square');for(const[x1,y1,x2,y2,w]of vl){pdf.setLineWidth(w);pdf.line(x1,y1,x2,y2)}
+ const tw=document.createTreeWalker(pg,NodeFilter.SHOW_TEXT),rg=document.createRange();let n;
+ while(n=tw.nextNode()){const t=n.nodeValue;if(!t.trim())continue;const el=n.parentElement,cs=getComputedStyle(el);if(cs.visibility==='hidden')continue;const fs=parseFloat(cs.fontSize),fw=+cs.fontWeight||400;
+  pdf.setFont(fw>=900?'C9':fw>=800?'C8':'C7');pdf.setFontSize(fs*k*72/25.4);const[r,g,b]=rgb(cs.color);pdf.setTextColor(r||0,g||0,b||0);
+  if(cs.writingMode.startsWith('vertical')){rg.selectNodeContents(n);const B=rg.getBoundingClientRect(),s=t.trim(),L=pdf.getTextWidth(s),cx=X(B.left+B.width/2),cy=Y(B.top+B.height/2),o=.195*fs*k;
+   if(el.closest('.v,.vv'))pdf.text(s,cx+o,cy+L/2,{angle:90});else pdf.text(s,cx-o,cy-L/2,{angle:270});continue}
+  const re=/\S+/g,lines=[];let m;while(m=re.exec(t)){rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);const q=rg.getClientRects()[0];if(!q||!q.width)continue;let ln=lines.find(l=>Math.abs(l.t-q.top)<2);if(!ln){ln={t:q.top,b:q.bottom,l:q.left,r:q.right,w:[]};lines.push(ln)}ln.l=Math.min(ln.l,q.left);ln.r=Math.max(ln.r,q.right);ln.w.push(m[0])}
+  for(const ln of lines)pdf.text(bfix(ln.w.join(' ')),X((ln.l+ln.r)/2),Y(ln.t+(ln.b-ln.t)*1303/1874),{align:'center'})}}
+async function makePdf(sheets,fname){const msg=$('#pdfMsg');msg.textContent='بيتجهز الملف…';
+ try{await getLibs();const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'p'});const host=$('#host');let vf=false;try{await vecFonts(pdf);vf=true}catch(e){}
+  for(let i=0;i<sheets.length;i++){msg.textContent=`بيتجهز الملف… ${i+1} من ${sheets.length}`;host.innerHTML=typeof sheets[i]==='string'?sheets[i]:pageHtml(sheets[i]);const pg=host.firstElementChild;let fe=null;try{await loadCert();fe=CA.css}catch(e){}fitNames(pg);const isCv=pg.classList.contains('cvp');if(isCv)await new Promise(r=>setTimeout(r,60));const vl=pg.querySelector('colgroup.g')?pdfLines(pg):null;let added=false;if(vl&&vf){try{if(i){pdf.addPage();added=true}vecPage(pdf,pg,vl);continue}catch(e){console.warn(e)}}if(vl)pg.classList.add('vec');const snap=async k=>{const wr=document.createElement('div');wr.style.cssText=`width:${794*k}px;height:${1123*k}px;overflow:hidden;background:#fff;direction:ltr`;host.appendChild(wr);wr.appendChild(pg);pg.style.transform=`scale(${k})`;pg.style.transformOrigin='0 0';const o={pixelRatio:1,backgroundColor:'#ffffff',width:794*k,height:1123*k};if(fe)o.fontEmbedCSS=fe;else o.skipFonts=true;const c=await htmlToImage.toCanvas(wr,o);if(!c.width)throw 0;return c};let cv;try{cv=await snap(4)}catch(e){cv=await snap(3)}if(i&&!added)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',1),'JPEG',0,0,210,297,undefined,'NONE');cv.width=cv.height=0;if(vl){pdf.setDrawColor(0,0,0);pdf.setLineCap('square');for(const[x1,y1,x2,y2,w]of vl){pdf.setLineWidth(w);pdf.line(x1,y1,x2,y2)}}}
+  host.innerHTML='';const blob=pdf.output('blob');const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+  if(!dl){msg.textContent='التحميل مش متاح هنا. افتح الصفحة من متصفح كروم.';return}
+  await dl.save({filename:fname,data:blob});msg.textContent='اتحمل الملف ✓ افتحه واطبعه.'}
+ catch(e){const c=e&&e.code;msg.textContent=c==='declined'?'اتلغى التحميل.':c==='host_unavailable'?'التطبيق ده مش بيحفظ ملفات، افتح الصفحة من كروم.':'حصلت مشكلة في تجهيز الملف، جرّب تاني.'}}
+const safe=s=>String(s).replace(/[^\p{L}\p{N} ._-]/gu,'-');
+function withWarn(fn){if(warnings().length)warnDlg(fn);else fn()}
+$('#pdfPair').addEventListener('click',()=>{const L=sheetList(),cw=curWeek();const pair=L.filter(x=>(x.type==='a'||x.type==='g'||x.type==='af'||x.type==='f')&&x.weeks.includes(cw));const use=pair.length?pair:L.filter(x=>x.type==='af'||x.type==='f');const a=use[0].weeks[0],b=use[0].weeks[use[0].weeks.length-1];withWarn(()=>makePdf(use,safe(`فصل ${C().name} غياب ودرجات ${a}-${b}`)+'.pdf'))});
+function curPair(L){const cw=curWeek();const p=L.filter(x=>x.weeks.includes(cw));return p.length?p:L.filter(x=>x.type==='af'||x.type==='f')}
+$('#pdfSel').addEventListener('click',()=>{const L=sheetList();const pre=new Set(curPair(L).map(x=>x.k));
+ dialog(`<h3>اختار الصفحات اللي هتطبعها</h3><div class="row" style="margin-bottom:6px"><button class="btn sm" id="psAll">الكل</button><button class="btn sm" id="psNone">ولا حاجة</button><button class="btn sm" id="psCur">الأسابيع الحالية</button></div>${L.map((x,i)=>`<label class="row" style="margin-top:6px;font-size:16px;flex-wrap:nowrap"><input type="checkbox" data-ps="${x.k}" ${pre.has(x.k)?'checked':''} style="width:22px;height:22px;flex:none"><span class="pn">${i+1}</span><span>${esc(x.lab)}</span></label>`).join('')}<div class="acts"><button class="btn pri" id="psGo">اطبع</button><button class="btn" id="psNo">إلغاء</button></div>`,d=>{
+  const upd=()=>{const n=d.querySelectorAll('[data-ps]:checked').length;d.querySelector('#psGo').textContent=n?`اطبع ${n} ${n>2?'صفحات':n===2?'صفحتين':'صفحة'}`:'اطبع'};upd();d.addEventListener('change',upd);
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;const cbs=[...d.querySelectorAll('[data-ps]')];
+   if(b.id==='psNo')closeDlg();else if(b.id==='psAll'){cbs.forEach(c=>c.checked=true);upd()}else if(b.id==='psNone'){cbs.forEach(c=>c.checked=false);upd()}else if(b.id==='psCur'){const cp=new Set(curPair(L).map(x=>x.k));cbs.forEach(c=>c.checked=cp.has(c.dataset.ps));upd()}
+   else if(b.id==='psGo'){const sel=L.filter(x=>cbs.find(c=>c.dataset.ps===x.k&&c.checked));if(!sel.length){toast('اختار صفحة واحدة على الأقل',1);return}closeDlg();const nums=sel.map(x=>L.indexOf(x)+1);withWarn(()=>makePdf(sel,safe(`فصل ${C().name} صفحات ${nums.join('-')}`)+'.pdf'))}}})});
+
+/* ---------------- الأوائل ---------------- */
+let topRes=null;
+function rTop(){const t=T();const f=$('#tFrom'),to=$('#tTo');const fv=+f.value||1,tv=+to.value||curWeek();weekOpts(f,fv);weekOpts(to,tv);
+ const mons=[];for(let n=1;n<=t.weeks;n++){const d=wDate(n);const k=d.getFullYear()+'-'+d.getMonth();let m=mons.find(x=>x.k===k);if(!m)mons.push(m={k,lab:MON[d.getMonth()],w:[]});m.w.push(n)}
+ $('#monBar').innerHTML=mons.map(m=>`<button class="chip" data-a="${m.w[0]}" data-b="${m.w[m.w.length-1]}">شهر ${m.lab} (أ${m.w[0]}–${m.w[m.w.length-1]})</button>`).join('');
+ drawTop();drawFields();certPreview()}
+$('#monBar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#tFrom').value=b.dataset.a;$('#tTo').value=b.dataset.b;calcTop()});
+$('#tGo').addEventListener('click',calcTop);
+$('#tN').addEventListener('change',()=>{if(topRes)pickTop()});
+function calcTop(){const a=+$('#tFrom').value,b=+$('#tTo').value,ex=+$('#tEx').value;if(b<a){toast('الفترة مش مظبوطة',1);return}
+ const rows=[],miss=[];
+ for(const s of studs()){let tot=0,bad=false;
+  for(const c of['e','h','a']){const ws=range(a,b).filter(n=>colState(n,c)==='active');if(!ws.length)continue;let sm=0;for(const n of ws){const v=val(n,s.id,c);if(v==null){bad=true;break}sm+=numv(v)}if(bad)break;tot+=roundT(sm/ws.length)}
+  const x=K().ex[s.id]||[];if(!bad&&(ex===1||ex===3)){if(x[0]==null)bad=true;else tot+=x[0]}if(!bad&&(ex===2||ex===3)){if(x[1]==null)bad=true;else tot+=x[1]}
+  if(bad)miss.push(s);else rows.push({s,tot})}
+ rows.sort((p,q)=>q.tot-p.tot||p.s.n-q.s.n);let rank=0,prev=null;rows.forEach((r,i)=>{if(r.tot!==prev){rank=i+1;prev=r.tot}r.rank=rank});
+ topRes={a,b,ex,all:rows,miss,sel:new Set()};pickTop();toast(rows.length?'اترتبوا ✓':'مفيش درجات في الفترة دي',!rows.length)}
+function pickTop(){const r=topRes;r.N=Math.max(1,+$('#tN').value||7);const cut=r.all.length>=r.N?r.all[r.N-1].tot:-1;r.top=r.all.filter(x=>x.tot>=cut);r.sel=new Set(r.top.map(x=>x.s.id));ui.cSid=r.top[0]&&r.top[0].s.id;drawTop();certPreview()}
+function drawTop(){const o=$('#tOut');if(!topRes){o.innerHTML='';return}const r=topRes;const exl=['','الاختبار الأول','الاختبار الثاني','الاختبارين'][r.ex];const gt='grid-template-columns:34px 40px minmax(0,1fr) 62px 44px';
+ o.innerHTML=`${r.miss.length?`<div class="note warn">${r.miss.length} طالب ناقصهم درجات في الفترة دي ومش داخلين الترتيب: ${r.miss.map(s=>esc(name3(s.name))).join('، ')}</div>`:''}
+ <p class="mute" style="margin:10px 2px 0">من الأسبوع ${r.a} للأسبوع ${r.b}${exl?' + '+exl:''}. المعلّم عليهم هم أول ${r.N}${r.top.length>r.N?'، وفيه تعادل في آخر مركز فدخلوا كلهم':''}. تقدر تعلّم أو تشيل أي اسم.</p>
+ <div class="list" id="rankList"><div class="lh" style="${gt}"><span></span><span>المركز</span><span>الاسم الثلاثي</span><span style="text-align:center">النوع</span><span style="text-align:center">مج</span></div>${r.all.map(x=>`<div class="lr${ui.cSid===x.s.id?' hit':''}" data-sid="${x.s.id}" style="${gt}"><input type="checkbox" data-ck="${x.s.id}" ${r.sel.has(x.s.id)?'checked':''} style="width:22px;height:22px" aria-label="شهادة"><span class="n" style="font-weight:700;color:var(--blue)">${x.rank}</span><span class="nm">${esc(name3(x.s.name))}</span><button class="btn sm" data-g="${x.s.id}">${x.s.g==='m'?'طالب':'طالبة'}</button><span class="tot">${x.tot}</span></div>`).join('')}</div>`;
+ $('#cPdf').textContent=`شهادات PDF للمحددين (${r.sel.size})`}
+$('#tOut').addEventListener('click',e=>{const r=topRes;if(!r)return;const ck=e.target.closest('[data-ck]');if(ck){ck.checked?r.sel.add(ck.dataset.ck):r.sel.delete(ck.dataset.ck);$('#cPdf').textContent=`شهادات PDF للمحددين (${r.sel.size})`;return}
+ const g=e.target.closest('[data-g]');if(g){const s=studs().find(x=>x.id===g.dataset.g);s.g=s.g==='m'?'f':'m';persist(kKey());ui.cSid=s.id;drawTop();certPreview();return}
+ const row=e.target.closest('.lr');if(row){ui.cSid=row.dataset.sid;document.querySelectorAll('#rankList .lr').forEach(x=>x.classList.toggle('hit',x===row));certPreview()}});
+$('#tPdf').addEventListener('click',()=>{if(!topRes){toast('رتّب الأول',1);return}const r=topRes;const list=r.all.filter(x=>r.sel.has(x.s.id));const html=`<div class="page">${pHead(`الطلبة الأوائل – فصل ${esc(C().name)}`)}<p style="text-align:center;font-weight:700">من الأسبوع ${ORD[r.a]} إلى الأسبوع ${ORD[r.b]}</p><table style="font-size:15px;width:70%;margin:0 auto"><thead><tr><th style="width:70px">المركز</th><th>الاسم</th><th style="width:90px">المجموع</th></tr></thead><tbody>${list.map(x=>`<tr style="height:34px"><td>${x.rank}</td><td class="nm">${esc(name3(x.s.name))}</td><td class="tr">${x.tot}</td></tr>`).join('')}</tbody></table>${pFoot()}</div>`;makePdf([html],safe(`الأوائل فصل ${C().name}`)+'.pdf')});
+
+/* ---------------- الشهادة ---------------- */
+const DEF = {
+  min: 'وزارة التربية والتعليم', dir: '', school: '',
+  yearLbl: 'العام الدراسي', year: '2026 / 2027',
+  title: 'شهادة تقدير', intro: 'يسعد إدارة المدرسة أن تتقدّم بخالص الشكر والتقدير إلى',
+  lblM: 'الطالب', lblF: 'الطالبة',
+  gradePre: 'بالصف', grade: 'الثاني الإعدادي',
+  reasonM: 'تقديرًا لتميّزه في مادة', reasonF: 'تقديرًا لتميّزها في مادة',
+  subj1: 'الدراسات', subj2: 'الاجتماعية',
+  wishM: 'متمنّين له دوام النجاح والتفوّق.', wishF: 'متمنّين لها دوام النجاح والتفوّق.',
+  s1t: 'معلّم أول أ', s1n: '',
+  s2t: 'مدير المدرسة', s2n: '',
+  cap1: 'الملك توت عنخ آمون', cap2: 'حضارتنا .. فخرنا'
+};
+const FIELDS = [
+  ['البيانات اللي فوق', [['min','الوزارة'],['dir','المديرية / الإدارة'],['school','المدرسة'],['yearLbl','كلمة «العام الدراسي»'],['year','السنة']]],
+  ['العنوان والجملة الأولى', [['title','العنوان'],['intro','الجملة اللي قبل الاسم']]],
+  ['قبل الاسم', [['lblF','للطالبة'],['lblM','للطالب']]],
+  ['السطر اللي تحت الاسم', [['gradePre','أول كلمة'],['grade','الصف (بلون أزرق)'],['reasonF','سبب التقدير — للطالبة'],['reasonM','سبب التقدير — للطالب']]],
+  ['اسم المادة (بالخط الكبير)', [['subj1','الكلمة الأولى (بالأحمر)'],['subj2','باقي الاسم (بالأزرق)']]],
+  ['الأمنية', [['wishF','للطالبة'],['wishM','للطالب']]],
+  ['التوقيع اليمين', [['s1t','الوظيفة'],['s1n','الاسم']]],
+  ['التوقيع الشمال', [['s2t','الوظيفة'],['s2n','الاسم']]],
+  ['تحت صورة توت عنخ آمون', [['cap1','السطر الأول'],['cap2','السطر التاني']]]
+];
+let CA=null,caP=null;
+function CTget(){if(!S.cfg.cert)S.cfg.cert={};return Object.assign({},DEF,S.cfg.cert)}
+let CT=null;
+function loadCert(){return caP||(caP=loadScript('cert-assets.js').then(async()=>{CA=window.CERT_ASSETS;const st=document.createElement('style');st.textContent=CA.css;document.head.appendChild(st);try{await Promise.all([document.fonts.load('700 40px "Aref Ruqaa"','شهادة'),document.fonts.load('900 30px "Cairo"','شهادة'),document.fonts.load('800 22px "Cairo"','شهادة'),document.fonts.load('700 16px "Cairo"','شهادة')])}catch(e){}}).catch(e=>{caP=null;throw e}))}
+const ankh = pos => `<svg class="abs" aria-hidden="true" style="${pos};width:22px;height:34px" viewBox="0 0 24 36"><ellipse cx="12" cy="9" rx="6" ry="7.5" fill="none" stroke="#C9962E" stroke-width="3"/><line x1="2" y1="19" x2="22" y2="19" stroke="#C9962E" stroke-width="3"/><line x1="12" y1="17" x2="12" y2="35" stroke="#C9962E" stroke-width="3"/></svg>`;
+const band = (pos, pts, ry, id) => `<svg class="abs" aria-hidden="true" style="${pos};left:44px;width:1035px;height:14px" viewBox="0 0 1035 14" preserveAspectRatio="none"><defs><pattern id="${id}" width="28" height="14" patternUnits="userSpaceOnUse"><polygon points="${pts}" fill="#2A9D9A"/><rect x="12" y="${ry}" width="4" height="4" fill="#C9962E"/></pattern></defs><rect width="1035" height="14" fill="url(#${id})"/></svg>`;
+const KK = n => `calc(${n}px * var(--k))`;
+
+function cert(it, k) {
+  const f = it.g !== 'm';
+  return `<div class="cert">
+<img class="abs" src="${CA.bg}" alt="" style="top:0;left:0;width:1123px;height:794px;object-fit:cover">
+<div class="abs" style="inset:18px;border:6px solid #1F4E8C;border-radius:6px"></div>
+<div class="abs" style="inset:30px;border:2px solid #C9962E;border-radius:3px"></div>
+${band('top:40px', '0,14 14,0 28,14', 8, 'bt' + k)}${band('bottom:40px', '0,0 14,14 28,0', 2, 'bb' + k)}
+${ankh('top:62px;right:50px')}${ankh('top:62px;left:50px')}${ankh('bottom:62px;right:50px')}${ankh('bottom:62px;left:50px')}
+<div style="position:relative;width:1123px;height:794px;padding:60px 96px 58px 70px;display:flex;gap:28px">
+<div class="col">
+<div style="width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:16px;line-height:1.4;font-weight:700;color:#1F4E8C">
+<div style="text-align:right">${esc(CT.min)}<br>${esc(CT.dir)}<br>${esc(CT.school)}</div>
+<div style="text-align:left">${esc(CT.yearLbl)}<br><span style="font-size:20px;color:#22304A">${esc(CT.year)}</span></div>
+</div>
+<div class="ruq" style="font-size:${KK(64)};line-height:1.15;color:#1F4E8C">${esc(CT.title)}</div>
+<svg aria-hidden="true" style="width:300px;height:18px;flex:none" viewBox="0 0 300 18"><line x1="0" y1="9" x2="125" y2="9" stroke="#C9962E" stroke-width="2"/><line x1="175" y1="9" x2="300" y2="9" stroke="#C9962E" stroke-width="2"/><polygon points="150,1 158,9 150,17 142,9" fill="#2A9D9A"/><circle cx="133" cy="9" r="3" fill="#C9962E"/><circle cx="167" cy="9" r="3" fill="#C9962E"/></svg>
+<p style="font-size:${KK(30)};line-height:1.5;font-weight:900;color:#1B2A44">${esc(CT.intro)}</p>
+<div style="display:flex;align-items:center;gap:16px;margin-top:2px">
+<span style="font-size:${KK(30)};font-weight:900;color:#1F4E8C;white-space:nowrap">${esc(f ? CT.lblF : CT.lblM)} :</span>
+<div style="position:relative;min-width:400px;max-width:520px;height:70px;padding:0 40px;border:5px double #C9962E;border-radius:33px;background:linear-gradient(180deg,#2F8F5B 0%,#63C08C 20%,#1E7A4A 48%,#0E5534 78%,#2E8656 100%);box-shadow:inset 0 2px 3px rgba(255,255,255,.35),inset 0 -3px 5px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center">
+<span class="ruq nm" style="flex:0 0 auto;position:relative;top:-6px;font-size:43px;line-height:1;color:#FFE08A;text-shadow:0 2px 0 #6B4E10,0 0 8px rgba(0,0,0,.35);white-space:nowrap">${esc(name3(it.name.trim()) || ' ')}</span>
+<div class="abs" style="left:-14px;top:-8px;width:7px;height:76px;border-radius:4px;background:#C9962E"></div>
+</div>
+</div>
+<p style="font-size:${KK(28)};line-height:1.55;font-weight:900;color:#1B2A44">${esc(CT.gradePre)} <span style="color:#1F4E8C">${esc(CT.grade)}</span>، ${esc(f ? CT.reasonF : CT.reasonM)}</p>
+<div class="ruq" style="font-size:${KK(58)};line-height:1.2"><span style="color:#D9483B">${esc(CT.subj1)}</span> <span style="color:#1F6FA8">${esc(CT.subj2)}</span></div>
+<p style="font-size:${KK(28)};line-height:1.55;font-weight:900;color:#1B2A44">${esc(f ? CT.wishF : CT.wishM)}</p>
+<div style="width:100%;display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:16px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:22px;font-weight:800;color:#1F4E8C"><span>${esc(CT.s1t)}</span><span style="font-size:24px;font-weight:900;color:#1B2A44">${esc(CT.s1n)}</span></div>
+<svg aria-hidden="true" style="width:82px;height:82px;flex:none" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#F6E7BF" stroke="#C9962E" stroke-width="4"/><circle cx="50" cy="50" r="38" fill="none" stroke="#2A9D9A" stroke-width="2" stroke-dasharray="3 3"/><path d="M30 46 Q50 34 70 46 Q50 56 30 46 Z" fill="#FFFDF5" stroke="#1F4E8C" stroke-width="3"/><circle cx="50" cy="45" r="5" fill="#1F4E8C"/><path d="M44 52 L42 66 M30 46 L22 44 M52 53 Q58 64 66 62" fill="none" stroke="#1F4E8C" stroke-width="3" stroke-linecap="round"/><path d="M28 38 Q50 26 72 37" fill="none" stroke="#1F4E8C" stroke-width="3.5" stroke-linecap="round"/></svg>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:22px;font-weight:800;color:#1F4E8C"><span>${esc(CT.s2t)}</span><span style="font-size:24px;font-weight:900;color:#1B2A44">${esc(CT.s2n)}</span></div>
+</div>
+</div>
+<div style="flex:0 0 250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center">
+<div style="width:242px;height:400px;border:4px solid #C9962E;border-radius:121px 121px 10px 10px;background:#1B2233;overflow:hidden"><img src="${CA.tut}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block"></div>
+<div class="ruq" style="font-size:22px;color:#1F4E8C;line-height:1.3">${esc(CT.cap1)}</div>
+<div style="font-size:13px;font-weight:700;color:#6B5A35">${esc(CT.cap2)}</div>
+</div>
+</div>
+</div>`;
+}
+
+/* يصغّر الاسم لو طويل، ويصغّر الكلام سنة لو الكلام الجديد طويل ومش داخل */
+function fit(root) {
+  root.querySelectorAll('.cert').forEach(c => {
+    const s = c.querySelector('.nm');
+    let px = 43; s.style.fontSize = px + 'px';
+    while (s.offsetWidth > 418 && px > 20) { px--; s.style.fontSize = px + 'px'; }
+    const col = c.querySelector('.col');
+    let k = 1; c.style.setProperty('--k', 1);
+    while (col.scrollHeight > col.clientHeight + 1 && k > 0.72) { k -= 0.02; c.style.setProperty('--k', k.toFixed(2)); }
+  });
+}
+
+function freeList(){const FEM=/^(طالبه|طالبة|بنت|انثي|أنثى)$/,MAL=/^(طالب|ولد|ذكر)$/;return $('#cFree').value.split(/\r?\n/).map(l=>{const c=l.split(/\t|،|,| - /).map(x=>x.trim()).filter(Boolean);let g='f',name='';for(const x of c){if(FEM.test(x))g='f';else if(MAL.test(x))g='m';else if(!/^[\d\s.\-\/]+$/.test(x)&&!name)name=x}const m=name.match(/^(.*\S)\s+(طالب|طالبه|طالبة)$/);if(m){name=m[1];g=m[2]==='طالب'?'m':'f'}return name?{name,g}:null}).filter(Boolean)}
+async function certPreview(item){const box=$('#cPrev');if(!item){const s=studs().find(x=>x.id===ui.cSid)||(topRes&&topRes.top[0]&&topRes.top[0].s)||studs()[0];if(!s){box.innerHTML='';return}item={name:s.name,g:s.g||'f'}}
+ box.style.height=794*box.clientWidth/1123+'px';
+ try{await loadCert()}catch(e){box.innerHTML='<p class="mute" style="padding:12px">الشهادة ما اتحملتش، تأكد من النت.</p>';return}
+ CT=CTget();box.innerHTML=cert(item,'p');fit(box);const sc=box.clientWidth/1123;box.firstElementChild.style.transform=`scale(${sc})`;box.style.height=794*sc+'px'}
+function drawFields(){const CTv=CTget();$('#cFields').innerHTML=FIELDS.map(([g,fs])=>`<h3>${g}</h3><div class="grid2">${fs.map(([k,l])=>`<label class="l">${l}<input class="f" data-ck2="${k}" value="${esc(CTv[k])}"></label>`).join('')}</div>`).join('')}
+$('#cFields').addEventListener('change',e=>{const k=e.target.dataset.ck2;if(!k)return;S.cfg.cert=S.cfg.cert||{};S.cfg.cert[k]=e.target.value;persist('cfg');certPreview()});
+$('#cReset').addEventListener('click',()=>dialog(`<h3>ترجّع كلام الشهادة الأصلي؟</h3><div class="acts"><button class="btn red" id="yes">أيوه</button><button class="btn" id="no">لأ</button></div>`,d=>{d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=()=>{S.cfg.cert={};persist('cfg');closeDlg();drawFields();certPreview()}}));
+$('#cFreePrev').addEventListener('click',()=>{const l=freeList();if(!l.length){toast('اكتب أسماء الأول',1);return}certPreview(l[0])});
+async function certPdf(items,fname){const msg=$('#cMsg');if(!items.length){toast('مفيش أسماء محددة',1);return}msg.textContent='بيتجهز الملف…';
+ try{await Promise.all([getLibs(),loadCert()]);CT=CTget();const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'l'});const host=$('#host');
+  for(let i=0;i<items.length;i++){msg.textContent=`بيتجهز الملف… ${i+1} من ${items.length}`;host.innerHTML=cert(items[i],'x'+i);fit(host);const cv=await htmlToImage.toCanvas(host.firstElementChild,{pixelRatio:3.4,width:1123,height:794,fontEmbedCSS:CA.css});if(i)pdf.addPage('a4','l');pdf.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',0,0,297,210)}
+  host.innerHTML='';const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(!dl){msg.textContent='التحميل مش متاح هنا. افتح الصفحة من متصفح كروم.';return}
+  await dl.save({filename:fname,data:pdf.output('blob')});msg.textContent='اتحمل الملف ✓ اطبعه عرضي (Landscape) على A4 من غير هوامش.'}
+ catch(e){const c=e&&e.code;msg.textContent=c==='declined'?'اتلغى التحميل.':c==='host_unavailable'?'التطبيق ده مش بيحفظ ملفات، افتح الصفحة من كروم.':'حصلت مشكلة في تجهيز الملف، جرّب تاني.'}}
+$('#cPdf').addEventListener('click',()=>{if(!topRes){toast('رتّب الأول',1);return}const items=topRes.all.filter(x=>topRes.sel.has(x.s.id)).map(x=>({name:x.s.name,g:x.s.g||'f'}));certPdf(items,safe(`شهادات تقدير فصل ${C().name}`)+'.pdf')});
+$('#cFreePdf').addEventListener('click',()=>certPdf(freeList(),'شهادات تقدير.pdf'));
+$('#cCopy').addEventListener('click',()=>{if(!topRes){toast('رتّب الأول',1);return}const txt=topRes.all.filter(x=>topRes.sel.has(x.s.id)).map(x=>name3(x.s.name)).join('\n');try{navigator.clipboard.writeText(txt).then(()=>toast('اتنسخت الأسماء ✓'),()=>toast('ما قدرتش أنسخ',1))}catch(e){toast('ما قدرتش أنسخ',1)}});
+
+/* ---------------- الإعدادات ---------------- */
+function rSet(){const t=T(),c=C();const b=$('#setBody');
+ if(!t||!c){b.innerHTML=`<div class="card"><h2>أهلاً 👋</h2><p>لو التزامن متوصّل، الدرجات هتنزل لوحدها. ولو معاك ملف نسخة احتياطية من نسخة Claude (زرار ☁) دوس «استرجاع نسخة احتياطية» واختاره.</p><div class="acts row"><button class="btn pri" id="seed">ابدأ بفصل 2 / 1</button><button class="btn" id="imp0">استرجاع نسخة احتياطية</button></div></div>`;return}
+ const calcHtml=['e','h','a'].map(col=>{const{act,inc,N}=weeksFor(col);const mis=t.calc[col].n!=null&&t.calc[col].n!==inc.length;
+  return`<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b>${COLF[col]}</b> <span class="mute">– الأسابيع اللي فيها رصد: ${act.length}</span>
+  <div class="row" style="margin-top:6px"><label class="l">القسمة على<input class="f" type="number" inputmode="numeric" data-n="${col}" value="${t.calc[col].n??''}" placeholder="${inc.length} (تلقائي)" style="width:120px"></label></div>
+  <div class="row" style="margin-top:6px">${range(1,t.weeks).map(n=>{const a=act.includes(n);return`<label class="chip" style="display:flex;gap:4px;align-items:center;${a?'':'opacity:.4'}"><input type="checkbox" data-x="${col}" data-w="${n}" ${a&&!t.calc[col].ex.includes(n)?'checked':''} ${a?'':'disabled'}>${n}</label>`}).join('')}</div>
+  <div class="note ${mis?'warn':'ok'}">${mis?`انت كاتب ${t.calc[col].n} والأسابيع المحسوبة ${inc.length}. شيل العلامة من الأسبوع اللي مش هيتحسب، وإلا ممكن طالب يطلع له أكتر من الدرجة النهائية.`:`محسوب على ${N} أسبوع${t.calc[col].ex.length?` (مستثنى: ${t.calc[col].ex.join('، ')})`:''}`}</div></div>`}).join('');
+ b.innerHTML=`<div class="card"><h2 style="margin-top:0">البيانات الأساسية</h2>
+ <div class="grid2"><label class="l">المديرية<input class="f" data-h="dir" value="${esc(t.hdr.dir)}"></label><label class="l">الإدارة<input class="f" data-h="adm" value="${esc(t.hdr.adm)}"></label><label class="l">المدرسة<input class="f" data-h="sch" value="${esc(t.hdr.sch)}"></label><label class="l">المادة<input class="f" data-h="subj" value="${esc(t.hdr.subj)}"></label><label class="l">معلم المادة (في ذيل الكشوف)<input class="f" data-h="teacher" value="${esc(t.hdr.teacher)}"></label><label class="l">اسم المعلم (في الغلاف)<input class="f" data-h="coverTeacher" value="${esc(t.hdr.coverTeacher||'')}"></label><label class="l">الصف (في الغلاف)<input class="f" data-h="grade" value="${esc(t.hdr.grade||'')}"></label></div>
+ <h3>الترم</h3><div class="grid2"><label class="l">اسم الترم<input class="f" data-t="name" value="${esc(t.name)}"></label><label class="l">تاريخ أول أسبوع<input class="f" type="date" data-t="start" value="${t.start}"></label><label class="l">عدد الأسابيع<input class="f" type="number" data-t="weeks" value="${t.weeks}"></label><label class="l">خصم يوم الغياب<input class="f" type="number" step="0.5" data-t="ded" value="${t.ded}"></label><label class="l">التقريب لفوق من كسر<input class="f" type="number" step="0.1" data-t="thr" value="${t.thr}"></label><label class="l">درجة الاختبار<input class="f" type="number" data-t="xmax" value="${t.xmax}"></label><label class="l">التقييم من<input class="f" type="number" data-m="e" value="${t.max.e}"></label><label class="l">الواجب من<input class="f" type="number" data-m="h" value="${t.max.h}"></label><label class="l">المواظبة من<input class="f" type="number" data-m="a" value="${t.max.a}"></label></div>
+ <h3>أيام الدراسة المحسوبة في الغياب</h3><div class="row">${DAYS.map((d,i)=>`<label class="chip" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-day="${i}" ${t.days[i]?'checked':''}>${d}</label>`).join('')}</div>
+ <p class="mute">غياب يوم = ${t.max.a}−${t.ded}، وبيتقرب لصالح الطالب. لو غاب كل الأيام بيتكتب «غ».</p></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">يوم التقييم</h2><p class="mute">من الأسبوع ${ORD[t.evFrom??curWeek()]||''} وطالع: أي طالب يتسجل غايب يوم التقييم بيتكتب له «غ» في تقييم الأسبوع ده لوحده. الأسابيع اللي قبل كده ما بتتأثرش. والدرجة اللي انت رصدتها عمرها ما بتتغير.</p>
+ <label class="l">اليوم الأساسي<select class="f" data-ev="def" style="max-width:200px">${DAYS.map((d,i)=>`<option value="${i}"${(t.evDay??4)===i?' selected':''}>${d}</option>`).join('')}</select></label>
+ <h3>أسابيع يوم التقييم فيها مختلف</h3>${Object.keys(t.evw||{}).sort((a,b)=>a-b).map(n=>`<div class="row" style="margin-top:6px"><span class="slot">الأسبوع ${ORD[n]||n}: ${DAYS[t.evw[n]]}</span><button class="btn sm red" data-evdel="${n}" aria-label="شيل">✕</button></div>`).join('')||'<p class="mute">مفيش، كل الأسابيع على اليوم الأساسي.</p>'}
+ <div class="row" style="margin-top:8px"><select class="f" id="evW">${range(1,t.weeks).map(n=>`<option value="${n}"${n===curWeek()?' selected':''}>الأسبوع ${ORD[n]||n}</option>`).join('')}</select><select class="f" id="evD">${DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select><button class="btn" id="evAdd">أضف</button></div></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">عدد الأسابيع في القسمة</h2><p class="mute">التطبيق بيعد الأسابيع اللي فيها رصد لوحده. تقدر تشيل أسبوع من الحساب، أو تكتب الرقم بإيدك.</p>${calcHtml}</div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">فصل ${esc(c.name)}</h2><label class="l">اسم الفصل<input class="f" id="cName" value="${esc(c.name)}"></label>
+ <label class="l" style="margin-top:8px">أسماء الطلاب (كل اسم في سطر، بالترتيب)<textarea class="f" id="cNames">${esc(studs().map(s=>s.name).join('\n'))}</textarea></label><div class="row" style="margin-top:8px"><button class="btn pri" id="cSave">حفظ الأسماء</button><button class="btn" id="cAdd">فصل جديد</button><button class="btn" id="tAdd">ترم جديد</button></div>
+ ${Object.keys(K().alias||{}).length?`<div style="margin-top:12px"><b>أسماء التطبيق اتعلمها من الصوت</b><div class="row" style="margin-top:6px">${Object.entries(K().alias).map(([k,v])=>{const st=studs().find(x=>x.id===v);return st?`<button class="chip" data-al="${esc(k)}" title="شيل">«${esc(k)}» ← ${esc(name3(st.name))} ✕</button>`:''}).join('')}</div><p class="mute">لو واحدة غلط، دوس عليها تتشال.</p></div>`:''}
+ <p class="mute">تعديل اسم أو إضافة طالب في الآخر بيحافظ على الدرجات. لو مسحت سطر، درجات الطالب ده بتتشال.</p></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">مسح الدرجات</h2><p class="mute">أسماء الطلاب والإعدادات ما بتتمسحش. خد نسخة احتياطية الأول لو مش متأكد.</p>
+ <div class="row"><select class="f" id="clrW">${range(1,t.weeks).map(n=>`<option value="${n}"${n===curWeek()?' selected':''}>الأسبوع ${ORD[n]||n}</option>`).join('')}</select><button class="btn red" id="clrWeek">امسح درجات وغياب الأسبوع ده</button></div>
+ <div class="row" style="margin-top:10px"><button class="btn red" id="clrEx">امسح درجات الاختبارات</button><button class="btn red" id="clrAll">امسح كل درجات وغياب الفصل</button></div></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">نسخة احتياطية</h2><p class="mute">الدرجات بتتحفظ على حسابك وبتظهر على الموبايل واللابتوب. وكمان ممكن تاخد نسخة في ملف.</p><div class="row"><button class="btn" id="exp">تحميل نسخة</button><label class="btn" style="display:inline-flex;align-items:center">استرجاع نسخة<input type="file" id="impF" accept=".json,application/json" hidden></label><label class="btn pri" style="display:inline-flex;align-items:center">إضافة درجات من ملف<input type="file" id="mrgF" accept=".json,application/json" hidden></label></div></div>`}
+$('#setBody').addEventListener('change',e=>{const x=e.target,t=T();if(!t)return;
+ if(x.dataset.h){t.hdr[x.dataset.h]=x.value.trim()}
+ else if(x.dataset.t){const k=x.dataset.t;t[k]=k==='name'||k==='start'?x.value:Number(x.value);if(k==='weeks')t.weeks=Math.max(1,Math.min(24,t.weeks|0))}
+ else if(x.dataset.m){t.max[x.dataset.m]=Number(x.value)}
+ else if(x.dataset.day!=null){t.days[+x.dataset.day]=x.checked}
+ else if(x.dataset.ev){t.evDay=+x.value}
+ else if(x.dataset.n){t.calc[x.dataset.n].n=x.value===''?null:Math.max(1,Number(x.value))}
+ else if(x.dataset.x){const c=t.calc[x.dataset.x],n=+x.dataset.w;c.ex=c.ex.filter(v=>v!==n);if(!x.checked)c.ex.push(n);c.ex.sort((a,b)=>a-b)}
+ else if(x.id==='impF'){importFile(x.files[0]);return}
+ else if(x.id==='mrgF'){mergeFile(x.files[0]);x.value='';return}else return;
+ persist('cfg');if(x.dataset.n||x.dataset.x||x.dataset.m||x.dataset.t==='weeks')rSet()});
+$('#setBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='seed'){const t=defTerm();const c={id:uid(),name:'2 / 1'};t.classes.push(c);S.cfg.terms.push(t);S.cfg.cur={t:t.id,c:c.id};S.docs['k_'+c.id]={st:NAMES.map((n,i)=>({id:uid(),n:i+1,name:n})),ex:{}};persist('cfg');persist('k_'+c.id);ui.week=curWeek();ui.aWeek=ui.week;go('grade');toast('اتعمل الفصل ✓')}
+ else if(b.id==='clrWeek'||b.id==='clrEx'||b.id==='clrAll'){const n=+$('#clrW').value;const what=b.id==='clrWeek'?`كل درجات وغياب الأسبوع ${ORD[n]||n}`:b.id==='clrEx'?'درجات الاختبارين لكل الطلاب':`كل درجات وغياب فصل ${C().name} في كل الأسابيع والاختبارات`;
+  dialog(`<h3>متأكد؟</h3><p>هيتمسح: <b>${esc(what)}</b>.</p><p class="mute">المسح ده ما ينفعش يترجع، إلا من نسخة احتياطية.</p><div class="acts"><button class="btn red" id="yes">أيوه امسح</button><button class="btn" id="no">لأ</button></div>`,d=>{d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=()=>{const wipe=w=>{S.docs[wKey(w)]={g:{},flag:{},days:{}};persist(wKey(w))};if(b.id==='clrWeek')wipe(n);else if(b.id==='clrEx'){K().ex={};persist(kKey())}else{for(let w=1;w<=T().weeks;w++)if(S.docs[wKey(w)])wipe(w);K().ex={};persist(kKey())}ui.undo=[];ui.lastSid=null;closeDlg();toast('اتمسح ✓')}})}
+ else if(b.id==='evAdd'){const t=T();t.evw=t.evw||{};t.evw[$('#evW').value]=+$('#evD').value;persist('cfg');rSet();toast('اتحفظ ✓')}
+ else if(b.dataset.evdel!=null){delete T().evw[b.dataset.evdel];persist('cfg');rSet()}
+ else if(b.dataset.al!=null){delete K().alias[b.dataset.al];persist(kKey());rSet();toast('اتشالت')}
+ else if(b.id==='imp0'){const f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=()=>importFile(f.files[0]);f.click()}
+ else if(b.id==='cSave'){const lines=$('#cNames').value.split('\n').map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean);const old=studs();const nw=lines.map((n,i)=>({id:old[i]?old[i].id:uid(),n:i+1,name:n}));if(nw.length<old.length){dialog(`<h3>هتشيل ${old.length-nw.length} طالب</h3><p>درجاتهم هتتشال من الكشوف. متأكد؟</p><div class="acts"><button class="btn red" id="yes">أيوه احفظ</button><button class="btn" id="no">لأ</button></div>`,d=>{d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=()=>{closeDlg();K().st=nw;saveCls()}});return}K().st=nw;saveCls()}
+ else if(b.id==='cAdd'){const t=T();const c={id:uid(),name:'فصل جديد'};t.classes.push(c);S.cfg.cur={t:t.id,c:c.id};S.docs['k_'+c.id]={st:[],ex:{}};persist('cfg');persist('k_'+c.id);render();toast('اكتب اسم الفصل وأسماء الطلاب')}
+ else if(b.id==='tAdd'){const o=T();const t=JSON.parse(JSON.stringify(o));t.id=uid();t.name='ترم جديد';t.calc={e:{n:null,ex:[]},h:{n:null,ex:[]},a:{n:null,ex:[]}};t.classes=o.classes.map(c=>{const nc={id:uid(),name:c.name};const ok=S.docs['k_'+c.id];S.docs['k_'+nc.id]={st:ok?ok.st.map(s=>({...s,id:uid()})):[],ex:{}};persist('k_'+nc.id);return nc});S.cfg.terms.push(t);S.cfg.cur={t:t.id,c:t.classes[0].id};persist('cfg');render();toast('اتعمل ترم جديد بنفس الطلاب، غيّر تاريخ أول أسبوع')}
+ else if(b.id==='exp'){const data=JSON.stringify({app:'rasd',v:1,cfg:S.cfg,docs:S.docs});const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(!dl){toast('التحميل مش متاح هنا',1);return}dl.save({filename:'نسخة رصد '+fmt(today()).replace(/\//g,'-')+'.json',data}).then(()=>toast('اتحملت النسخة ✓')).catch(()=>{})}});
+function saveCls(){const nm=$('#cName').value.trim()||C().name;C().name=nm;persist('cfg');persist(kKey());render();toast('اتحفظ ✓')}
+function mergeFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result);if(o.app!=='rasd-merge')throw 0}catch(e){toast('الملف ده مش ملف درجات للإضافة',1);return}
+ const byN={};for(const s of studs())byN[s.n]=s.id;const wk=Object.keys(o.weeks||{});const nEx=Object.keys(o.exams||{}).length;
+ dialog(`<h3>إضافة درجات ${esc(o.title||'')}</h3><p>هيضيف درجات ${wk.length} أسبوع${nEx?' ودرجات الاختبارات':''} لفصل ${esc(C().name)}.</p><p class="mute">الخانات اللي في الملف بس هي اللي هتتكتب، وأي درجات تانية رصدتها هتفضل زي ما هي.</p><div class="acts"><button class="btn pri" id="yes">أضف</button><button class="btn" id="no">لأ</button></div>`,d=>{d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=()=>{
+  let cells=0;for(const n of wk){const src=o.weeks[n],w=Wm(+n);w.flag=w.flag||{};
+   for(const no in src.g||{}){const sid=byN[no];if(!sid)continue;const g=w.g[sid]||(w.g[sid]={});for(const c in src.g[no]){const v=src.g[no][c];if(v==null)continue;g[c]=v;cells++}}
+   for(const c in src.flag||{})w.flag[c]=src.flag[c];
+   for(const i in src.days||{}){const sd=src.days[i];const dd=w.days[i]||(w.days[i]={});if(sd.st)dd.st=sd.st;if(sd.ab){dd.ab=dd.ab||{};for(const no in sd.ab){const sid=byN[no];if(sid)dd.ab[sid]=sd.ab[no]}}}
+   persist(wKey(+n))}
+  if(nEx){const k=K();for(const no in o.exams){const sid=byN[no];if(sid){k.ex[sid]=o.exams[no].slice(0,2);cells+=2}}persist(kKey())}
+  closeDlg();render();toast(`اتضاف ${cells} درجة ✓`)}})};r.readAsText(f)}
+function importFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=='rasd'||!o.cfg)throw 0;dialog(`<h3>استرجاع النسخة</h3><p>البيانات الحالية هتتبدل بالنسخة دي. متأكد؟</p><div class="acts"><button class="btn red" id="yes">استرجع</button><button class="btn" id="no">لأ</button></div>`,d=>{d.querySelector('#no').onclick=closeDlg;d.querySelector('#yes').onclick=()=>{S.cfg=o.cfg;S.docs=o.docs||{};persist('cfg');for(const k in S.docs)persist(k);closeDlg();boot();toast('اترجعت النسخة ✓')}})}catch(e){toast('الملف ده مش نسخة من التطبيق',1)}};r.readAsText(f)}
+
+/* ---------------- تشغيل ---------------- */
+function boot(fromDb){if(!S.cfg)S.cfg=defCfg();{let ch=0;for(const t of S.cfg.terms){if(!t.hdr.subj){t.hdr.subj='الدراسات الاجتماعية';ch=1}if(t.hdr.teacher==='-'&&!t.hdr.tfix){t.hdr.teacher='';t.hdr.tfix=1;ch=1}if(t.hdr.coverTeacher==null){t.hdr.coverTeacher='';t.hdr.grade='الثاني الإعدادي';ch=1}}if(ch&&fromDb)persist('cfg')}for(const t of S.cfg.tpl)if(t.name==='مواظبة يدوي')t.name='مواظبة من الورق';ui.week=Math.min(ui.week,T()?T().weeks:1);if(!fromDb||!ui.booted||ui.autoW){if(T()){ui.week=startWeek();ui.aWeek=curWeek();ui.autoW=!fromDb}}ui.booted=1;if(!C()){renderHeader();go0();return}render()}
+loadLocal();boot();initDb();initDict();
+function pinInput(el){const hh=document.querySelector('header').offsetHeight;const y=el.getBoundingClientRect().top+window.scrollY-hh-10;if(Math.abs(window.scrollY-y)>4)window.scrollTo({top:Math.max(0,y)})}
+$('#lastBox').addEventListener('focusin',e=>{if(e.target.classList.contains('gi')){const el=$('#gSearch');setTimeout(()=>pinInput(el),80);setTimeout(()=>pinInput(el),450)}});
+for(const id of ['#gSearch','#aSearch']){const el=$(id);el.addEventListener('focus',()=>{setTimeout(()=>pinInput(el),60);setTimeout(()=>pinInput(el),400)})}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{const ae=document.activeElement;if(ae&&(ae.id==='gSearch'||ae.id==='aSearch'))setTimeout(()=>pinInput(ae),50)});
+/* وانت بترصد على الموبايل والكيبورد مفتوح: الشريط الأزرق يطلع لفوق عشان الخانات تبان، ولو سحبت الصفحة لتحت يرجع */
+{const isT=el=>el&&(el.id==='gSearch'||el.id==='aSearch'||(el.classList&&el.classList.contains('gi')&&el.closest('#s-grade')));const small=()=>matchMedia('(max-width:700px)').matches;let peak=0,quiet=0,tmT=null;
+ document.addEventListener('focusin',e=>{clearTimeout(tmT);if(isT(e.target)&&small()&&!document.body.classList.contains('typing')){document.body.classList.add('typing');quiet=Date.now()+700;const el=e.target.id==='gSearch'||e.target.id==='aSearch'?e.target:$('#gSearch');setTimeout(()=>pinInput(el.closest('.scr.on')?el:$(ui.scr==='abs'?'#aSearch':'#gSearch')),60)}});
+ document.addEventListener('focusout',()=>{clearTimeout(tmT);tmT=setTimeout(()=>{if(!isT(document.activeElement))document.body.classList.remove('typing')},250)});
+ window.addEventListener('scroll',()=>{const y=window.scrollY;if(!document.body.classList.contains('typing')||Date.now()<quiet){peak=y;return}if(y>peak)peak=y;else if(y<peak-100)document.body.classList.remove('typing')},{passive:true})}
+const hdrEl=document.querySelector('header');const hro=new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',hdrEl.offsetHeight+'px'));hro.observe(hdrEl);
+}
+</script>
+</body>
+</html>
