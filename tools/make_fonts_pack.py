@@ -3,7 +3,7 @@
 يعمل «ملف خطوط الكشوف» اللي المعلم بيحمّله من الإعدادات على أجهزته.
 
   pip install fonttools uharfbuzz
-  python3 tools/make_fonts_pack.py <فولدر الخطوط> <الملف الناتج.json>
+  python3 tools/make_fonts_pack.py <فولدر الخطوط> <الملف الناتج.json> [printerSettings.bin من ملف الإكسل]
 
 الفولدر فيه: PTBLDHAD.TTF و arialbd.ttf و ariblk.ttf و AF_ASEER.TTF
 ممنوع رفع ملفات الخطوط أو الملف الناتج على المستودع (عام، والرخصة ما تسمحش بالنشر).
@@ -143,5 +143,6 @@ if __name__ == '__main__':
     miss = [n for n in FILES.values() if n not in have]
     if miss:
         sys.exit('ناقص: ' + '، '.join(miss))
-    out.write_text(json.dumps({'app': 'rasd-fonts', 'v': 1, 'fonts': {k: build(have['arialbd.ttf'], have[n]) if k == 'XB' else build(have[n]) for k, n in FILES.items()}}), encoding='utf-8')
+    prn = {'prn': base64.b64encode(Path(sys.argv[3]).read_bytes()).decode()} if len(sys.argv) > 3 else {}
+    out.write_text(json.dumps({'app': 'rasd-fonts', 'v': 1, **prn, 'fonts': {k: build(have['arialbd.ttf'], have[n]) if k == 'XB' else build(have[n]) for k, n in FILES.items()}}), encoding='utf-8')
     print('اتعمل', out, out.stat().st_size)
