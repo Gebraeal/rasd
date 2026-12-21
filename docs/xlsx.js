@@ -5,7 +5,7 @@
   'use strict';
   var FONT = { XH: ['PT Bold Heading'], XA: ['Arial'], XB: ['Arial Black'], XR: ['AF_Aseer'] };
   var EMU = 9525;                                            // بكسل واحد (96dpi)
-  var CW = 1.065;                                            // Excel بيطبع الأعمدة أعرض من الشاشة بالنسبة دي (متقاسة على Excel 16)
+  var CW = 1.035;                                            // Excel بيطبع الأعمدة أعرض من الشاشة بالنسبة دي (متقاسة على Excel 16)
   var enc = new TextEncoder();
   function esc(s) { return String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function hex(c) { var m = (c || '').match(/[\d.]+/g) || [0, 0, 0]; if (m.length > 3 && +m[3] === 0) return null; return m.slice(0, 3).map(function (v) { return Math.round(+v).toString(16).padStart(2, '0'); }).join('').toUpperCase(); }
