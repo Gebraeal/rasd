@@ -604,9 +604,9 @@ function initDict(){if(!window.claude||!claude.use)return;claude.use('dictation'
 /* ---------------- شاشة الغياب ---------------- */
 function rAbs(){const t=T();weekOpts($('#aWeek'),ui.aWeek);const w=ui.aWeek,wd=W(w),ds=actDays(w);
  if(ui.aDay==null||!ds.includes(ui.aDay)){const td=today();let pick=ds.find(i=>+dDate(w,i)===+td);if(pick==null)pick=ds.find(i=>!(wd.days[i]&&wd.days[i].st));ui.aDay=pick??ds[0]}
- $('#dayBar').innerHTML=[0,1,2,3,4].map(i=>{if(!daysOf(w)[i])return`<button class="chip" data-off="${i}" style="opacity:.55;border-style:dashed">${DAYS[i]} (مش محسوب)</button>`;const d=wd.days[i]||{};const lab=d.st==='done'?(d.ab&&Object.keys(d.ab).length?' ✓':' · لا غائب ✓'):d.st==='off'?' · إجازة':'';return`<button class="chip${i===ui.aDay?' on':''}" data-day="${i}">${DAYS[i]} ${fmtS(dDate(w,i))}${lab}</button>`}).join('');
+ $('#dayBar').innerHTML=[0,1,2,3,4].map(i=>{if(!daysOf(w)[i])return`<button class="chip" data-off="${i}" style="opacity:.55;border-style:dashed">${DAYS[i]} (مش محسوب)</button>`;const d=wd.days[i]||{};const lab=d.st==='done'?(noAbs(d)?' · لا غائب ✓':' ✓'):d.st==='off'?' · إجازة':'';return`<button class="chip${i===ui.aDay?' on':''}" data-day="${i}">${DAYS[i]} ${fmtS(dDate(w,i))}${lab}</button>`}).join('');
  const d=wd.days[ui.aDay]||{};const nAb=d.ab?Object.keys(d.ab).length:0;
- $('#dayAct').innerHTML=d.st==='off'?`<span class="mute">اليوم ده إجازة ومش محسوب.</span><button class="btn sm" id="dOn">رجّعه يوم دراسي</button>`:`${d.st==='done'&&!nAb?'<span class="note ok" style="margin:0;padding:6px 12px;font-weight:700">لا غائب</span>':''}<button class="btn ${d.st==='done'?'':'pri'} sm" id="dAll">${d.st==='done'?'اليوم مقفول ✓':'الكل حاضر – اقفل اليوم'}</button>${nAb?'':`<button class="btn sm" id="dOff">إجازة</button>`}${d.st==='done'&&!nAb?'<button class="btn sm" id="dReopen">افتحه تاني</button>':''}<button class="btn sm" id="dDays">الأيام المحسوبة</button>`;
+ $('#dayAct').innerHTML=d.st==='off'?`<span class="mute">اليوم ده إجازة ومش محسوب.</span><button class="btn sm" id="dOn">رجّعه يوم دراسي</button>`:`${noAbs(d)?'<span class="note ok" style="margin:0;padding:6px 12px;font-weight:700">لا غائب</span>':''}<button class="btn ${d.st==='done'?'':'pri'} sm" id="dAll">${d.st==='done'?'اليوم مقفول ✓':'الكل حاضر – اقفل اليوم'}</button>${nAb?'':`<button class="btn sm" id="dOff">إجازة</button>`}${d.st==='done'&&!nAb?'<button class="btn sm" id="dReopen">افتحه تاني</button>':''}<button class="btn sm" id="dDays">الأيام المحسوبة</button>`;
  const manual=hasManualA(w);
  $('#aInfo').innerHTML=manual?`<div class="note warn">الأسبوع ده فيه درجات مواظبة متكتبة يدوي، فهي اللي بتتحسب بدل الغياب.</div>`:'';
  const gt='grid-template-columns:28px minmax(0,1fr) 96px 44px';
@@ -673,6 +673,8 @@ function gradePage(sh){const t=T(),cls=C().name,st=studs(),rh=rowH(),fin=sh.type
   if(fin){const f=finalOf(s.id),ab=absCount(s.id);body+=`<td>${f.e??''}</td><td>${f.h??''}</td><td>${f.a??''}</td><td class="tr">${f.s40??''}</td><td>${f.x1??''}</td><td>${f.x2??''}</td><td class="tr">${f.s30??''}</td><td class="tr">${f.t70??''}</td><td>${ab.u||''}</td><td>${ab.x||0}</td>`}
   body+='</tr>'});
  return`<div class="page">${pHead(`سجل رصد درجات فصل ${esc(cls)}`)}<table>${colg}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table>${pFoot()}</div>`}
+/* يوم مقفول ومفيش ولا طالب غايب فيه (اليوم اللي لسه ما اترصدش ما يتحسبش) */
+const noAbs=d=>!!d&&d.st==='done'&&!studs().some(s=>d.ab&&d.ab[s.id]);
 function absPage(sh){const t=T(),st=studs(),rh=rowH(),fin=sh.type==='af',ws=sh.weeks;
  const nw=fin?(ws.length?330:360):182,dw=fin?(ws.length?'style="width:46px"':''):'';
  let colg=`<colgroup class="g"><col style="width:${fin?32:26}px"></colgroup><colgroup class="g"><col style="width:${nw}px"></colgroup>`;let h1=`<tr><th rowspan="3" class="big">م</th><th rowspan="3" class="big">الاسم</th>`,h2='<tr>',h3='<tr>';
@@ -680,7 +682,7 @@ function absPage(sh){const t=T(),st=studs(),rh=rowH(),fin=sh.type==='af',ws=sh.w
  if(fin){colg+='<colgroup class="g"><col><col><col></colgroup>';h1+=`<th colspan="3">إجمالي الغياب</th>`;h2+=`<th rowspan="2" class="bl" style="height:70px"><div class="v" style="font-size:12px">غياب بعذر</div></th><th rowspan="2" class="bl"><div class="v" style="font-size:12px">بدون عذر</div></th><th rowspan="2" class="bl"><div class="v" style="font-size:12px">الإجمالي</div></th>`}
  h1+='</tr>';h2+='</tr>';h3+='</tr>';
  let body='';st.forEach((s,ri)=>{body+=`<tr style="height:${rh}px"><td>${s.n}</td><td class="nm" style="font-size:${fin?Math.min(15,nmFs(s.name,nw)+1.5):nmFs(s.name,nw)}px">${esc(s.name)}</td>`;
-  for(const n of ws){const w=W(n);for(let i=0;i<5;i++){if(!daysOf(n)[i]){body+=`<td class="sh"></td>`;continue}const d=w.days[i]||{};if(d.st==='off'){if(ri===0)body+=`<td rowspan="${st.length}" class="sh"><div class="vv">إجازة</div></td>`;continue}const a=d.ab&&d.ab[s.id];body+=`<td style="font-weight:700">${a==='u'?'غ':a==='x'?'ع':''}</td>`}}
+  for(const n of ws){const w=W(n);for(let i=0;i<5;i++){if(!daysOf(n)[i]){body+=`<td class="sh"></td>`;continue}const d=w.days[i]||{};if(d.st==='off'){if(ri===0)body+=`<td rowspan="${st.length}" class="sh"><div class="vv">إجازة</div></td>`;continue}if(noAbs(d)){if(ri===0)body+=`<td rowspan="${st.length}"><div class="vv">لا غائب</div></td>`;continue}const a=d.ab&&d.ab[s.id];body+=`<td style="font-weight:700">${a==='u'?'غ':a==='x'?'ع':''}</td>`}}
   if(fin){const ab=absCount(s.id);body+=`<td>${ab.x||0}</td><td>${ab.u||''}</td><td class="tr">${ab.u+ab.x||''}</td>`}
   body+='</tr>'});
  return`<div class="page">${pHead(`سجل رصد غياب فصل ${esc(C().name)}`)}<table>${colg}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table><div class="pf" style="margin-top:4px;font-weight:400">غ = غياب بدون عذر · ع = غياب بعذر</div>${pFoot()}</div>`}
