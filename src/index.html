@@ -258,9 +258,30 @@ nav svg{width:24px;height:24px}
 .page .tr{color:#C00000;font-weight:900}
 .page td{font-weight:800}.page .ph{font-weight:800}.page .pt{font-weight:900}.page .pf{font-weight:800}
 .page .sh{background:#e6e6e6}
+.page td.vc{position:relative;overflow:visible}.page .vo{position:absolute;inset-inline:0;top:0;z-index:1;display:flex;align-items:center;justify-content:center}
+.page .vo .vv{margin:0;color:#0a2a9a;font-weight:900;-webkit-text-stroke:3px var(--h,#fff);paint-order:stroke fill}.page td.sh .vo{--h:#e6e6e6}
 .page.vec table,.page.vec th,.page.vec td,.page.vec colgroup{border-color:transparent!important}
 .page.cvp{padding:0;position:relative;display:block}.page.cvp img{position:absolute;inset:0;width:794px;height:1123px}
 .page .cvv{position:absolute;left:182px;width:280px;height:57px;display:flex;align-items:center;justify-content:center;font:700 34px 'Aref Ruqaa',serif;color:#0a2a7a;white-space:nowrap}
+.page .cvt{position:absolute;left:118px;width:486px;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;transform:translateY(-50%);font-weight:800;font-size:27px}
+.page .cvt.t{left:92px;width:602px;font-size:52px;font-weight:700}.page .cvt.yr{left:92px;width:602px;font-size:32px;font-weight:900}
+/* خطوط ملف الإكسل: XH=PT Bold Heading، XA=Arial Bold، XB=Arial Black، XR=AF_Aseer. المقاس = نقط الإكسل × نسبة تصغير الورقة (--s) */
+.page.xl{--u:calc(var(--s,1)*1.3333px);font-family:XA,Arial,sans-serif}
+.page.xl .ph{font:400 calc(12*var(--u))/1.35 XB,'Arial Black',sans-serif}
+.page.xl .ph>div:last-child,.page.xl .pf{font-family:XH,sans-serif;font-weight:400;font-size:calc(11*var(--u))}
+.page.xl .pt{font:400 calc(12*var(--u))/1.4 XB,'Arial Black',sans-serif}
+.page.xl .pt.a14{font:700 calc(14*var(--u))/1.4 XA,Arial,sans-serif}
+.page.xl .pf.lg{font-family:XA,Arial,sans-serif}
+.page.xl table{font:700 calc(11*var(--u))/1.15 XA,Arial,sans-serif}
+.page.xl td,.page.xl td.nm,.page.xl tbody td:first-child,.page.xl td.tr{font-weight:700}
+.page.xl tbody td:not(.nm){font-size:calc(11*var(--u))}
+.page.xl th{font-family:XH,sans-serif;font-weight:400;font-size:calc(8*var(--u))!important}
+.page.xl th.big{font-size:calc(22*var(--u))!important}.page.xl th.big:first-child{font-weight:700}
+.page.xl thead tr:first-child th{height:17px}.page.xl thead tr:last-child th{height:16px}
+.page.xl .v{font-family:XH,sans-serif;font-weight:400;font-size:calc(7*var(--u))}
+.page.xl .v[style]{font-size:calc(12*var(--u))!important}
+.page.xl .vv{font-family:XH,sans-serif;font-weight:400;font-size:calc(11*var(--u))}
+.page.xl .cvt{font:700 32px/1 XR,sans-serif}.page.xl .cvt.t{font:400 64px/1 XH,sans-serif}.page.xl .cvt.yr{font:700 34.7px/1 XH,sans-serif}
 .page .pf{margin-top:6px;font-size:13px;font-weight:800;padding:0 4px}
 </style>
 
@@ -645,6 +666,20 @@ $('#s-abs').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  else if(b.id==='dOn'||b.id==='dReopen'){delete d.st;persist(wKey(w));rAbs()}});
 $('#aSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();command(e.target.value,'abs');e.target.value=''}});
 
+/* ---------------- خطوط الإكسل ----------------
+   ملفات الخطوط مش في الكود (رخصتها ما تسمحش بالنشر): المعلم بيحمّل ملف الخطوط مرة واحدة على كل جهاز، وبيتخزن عليه في IndexedDB.
+   شكل الملف: {app:'rasd-fonts',v:1,fonts:{XH|XA|XB|XR:{ttf:base64,base:مكان السطر من ارتفاع الخط,mid:إزاحة الكلام بالطول,lig:حروف مدموجة}}} */
+const XK=['XH','XA','XB','XR'];const XF={fonts:null,css:''};
+function xfDb(mode,fn){return new Promise((res,rej)=>{const o=indexedDB.open('rasdFonts',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const db=o.result,tx=db.transaction('k',mode),q=fn(tx.objectStore('k'));tx.oncomplete=()=>{db.close();res(q.result)};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error)}}})}
+const xfOk=o=>!!(o&&o.app==='rasd-fonts'&&o.fonts&&XK.every(k=>{const f=o.fonts[k];return f&&typeof f.ttf==='string'&&/^[A-Za-z0-9+/=]+$/.test(f.ttf)&&f.base>0&&f.base<1.5&&isFinite(f.mid)}));
+function xfLig(pdf,k,s){const f=XF.fonts[k],L=f.lig||{};const re=f.re||(f.re=new RegExp(Object.keys(L).sort((a,b)=>b.length-a.length).join('|')||'(?!)','g'));return pdf.processArabic(s).replace(re,m=>L[m])}
+async function xfUse(o){const css=XK.map(k=>`@font-face{font-family:${k};src:url(data:font/ttf;base64,${o.fonts[k].ttf}) format('truetype');font-weight:${k==='XA'?'100 900':'400'}}`).join('');const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+ try{const l=await Promise.all(XK.map(k=>document.fonts.load(`400 20px ${k}`,'م1')));if(l.some(x=>!x.length))throw 0}catch(e){st.remove();throw e}
+ if(XF.st)XF.st.remove();XF.st=st;XF.fonts=o.fonts;XF.css=css;if(ui.scr==='sheets')rSheets()}
+async function xfLoad(){try{const o=await xfDb('readonly',s=>s.get('pack'));if(xfOk(o))await xfUse(o)}catch(e){}}
+async function xfFile(f){if(!f)return;let o;try{o=JSON.parse(await f.text());if(!xfOk(o))throw 0;await xfUse(o)}catch(e){toast('الملف ده مش ملف خطوط الكشوف',1);return}
+ try{await xfDb('readwrite',s=>s.put(o,'pack'));if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});toast('اتركبت خطوط الإكسل ✓')}catch(e){toast('الخطوط اشتغلت بس ما اتحفظتش على الجهاز',1)}if(ui.scr==='set')rSet()}
+
 /* ---------------- الكشوف ---------------- */
 function sheetList(){const t=T(),L=[{k:'c1',lab:'الغلاف',type:'cover',weeks:[]},{k:'c2',lab:'محضر فتح سجل',type:'open',weeks:[]}];const r=t.weeks%4,full=t.weeks-(r===1?1:0);
  for(let a=1;a<=full;a+=4){const b=Math.min(a+3,full);L.push({k:'a'+a,lab:`غياب ${a}–${b}`,type:'a',weeks:range(a,b)});L.push({k:'g'+a,lab:`درجات ${a}–${b}`,type:'g',weeks:range(a,b)})}
@@ -656,23 +691,26 @@ function rSheets(){const L=sheetList();if(!CA)loadCert().then(()=>{if(ui.scr==='
  {const i=L.findIndex(x=>x.k===ui.sheet);$('#pvNum').innerHTML=`<b>${i+1}</b><span>${esc(L[i].lab)}</span>`}
  const sh=L.find(x=>x.k===ui.sheet);const pv=$('#pv');pv.innerHTML=pageHtml(sh);const pg=pv.querySelector('.page');fitNames(pg);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitNames(pv.querySelector('.page')));const fit=()=>{const sc=pv.clientWidth/794;pg.style.transform=`scale(${sc})`;pv.style.height=1123*sc+'px'};fit();if(!pv._ro){pv._ro=new ResizeObserver(()=>{const p=pv.querySelector('.page');if(p){const sc=pv.clientWidth/794;p.style.transform=`scale(${sc})`;pv.style.height=1123*sc+'px'}});pv._ro.observe(pv)}}
 $('#shBar').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){ui.sheet=b.dataset.k;rSheets()}});
-function pHead(title){const t=T(),h=t.hdr;return`<div class="ph"><div>${esc(h.adm)}<br>${esc(h.sch)}</div><div>المادة / ${esc(h.subj)}</div></div><div class="pt">${title}</div>`}
+const xl=s=>XF.fonts?` xl" style="--s:${s}`:'';
+function pHead(title,c=''){const t=T(),h=t.hdr;return`<div class="ph"><div>${esc(h.adm)}<br>${esc(h.sch)}</div><div>المادة / ${esc(h.subj)}</div></div><div class="pt${c}">${title}</div>`}
+/* كلام بالطول فوق خانات العمود، والمربعات فاضلة عشان المعلم يمشي مع اسم الطالب */
+const colNote=(ri,n,rh,t,c)=>`<td class="${c}${ri?'':' vc'}">${ri?'':`<div class="vo" style="height:${n*rh}px"><div class="vv"${String(t).length>70?` style="font-size:${Math.max(8,Math.floor(900/String(t).length))}px"`:''}>${esc(t)}</div></div>`}</td>`;
 const pFoot=()=>`<div class="pf">معلم المادة / ${esc(T().hdr.teacher)}</div>`;
 function rowH(){const n=studs().length;return Math.max(14,Math.min(27,Math.floor(900/Math.max(n,1))))}
 function fitNames(root){if(!root)return;const rg=document.createRange();for(const td of root.querySelectorAll('td.nm')){let f=parseFloat(td.style.fontSize)||13,k=0;const tw=()=>{rg.selectNodeContents(td);const cr=td.getBoundingClientRect(),sc=cr.width/(td.offsetWidth||1)||1;return rg.getBoundingClientRect().width/sc+7>td.offsetWidth};while(tw()&&f>8&&k++<14){f-=.5;td.style.fontSize=f+'px'}}}
-function nmFs(nm,w){const L=String(nm).length;return Math.max(9.5,Math.min(13.5,Math.floor((w-8)/(L*0.5)*2)/2))}
-function pageHtml(sh){if(sh.type==='cover'){const h=T().hdr;const f=(y,v)=>`<div class="cvv" style="top:${y}px">${esc(v||'')}</div>`;return`<div class="page cvp"><img src="intro1.jpg" alt="">${f(663,h.coverTeacher)}${f(723,h.subj)}${f(783,h.grade)}${f(843,String(C().name).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]))}</div>`}
+function nmFs(nm,w,s=1){if(XF.fonts)return 11*4/3*s;const L=String(nm).length;return Math.max(9.5,Math.min(13.5,Math.floor((w-8)/(L*0.5)*2)/2))}
+function pageHtml(sh){if(sh.type==='cover'){const h=T().hdr;const f=(y,v)=>`<div class="cvv" style="top:${y}px">${esc(v||'')}</div>`;const yr=(String(T().name).match(/\d{4}/g)||[]).slice(0,2).sort().reverse().join('/');const g=(y,v,c='')=>`<div class="cvt${c}" style="top:${y}px">${esc(v||'')}</div>`;return`<div class="page cvp${xl(1)}"><img src="intro1.jpg" alt="">${g(124,h.dir)}${g(161,h.adm)}${g(198,h.sch)}${g(356,'سجل رصد درجات',' t')}${g(494,'المرحلة الإعدادية',' t')}${yr?g(1003,`للعام الدراسي ${yr}م`,' yr'):''}${f(663,h.coverTeacher)}${f(723,h.subj)}${f(783,h.grade)}${f(843,String(C().name).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]))}</div>`}
  if(sh.type==='open')return`<div class="page cvp"><img src="intro2.jpg" alt=""></div>`;if(sh.type==='g'||sh.type==='f')return gradePage(sh);return absPage(sh)}
 function gradePage(sh){const t=T(),cls=C().name,st=studs(),rh=rowH(),fin=sh.type==='f';const ws=sh.weeks;
  let colg=`<colgroup class="g"><col style="width:30px"></colgroup><colgroup class="g"><col style="width:${fin?172:186}px"></colgroup>`;let h1=`<tr><th rowspan="3" class="big">م</th><th rowspan="3" class="big">الاسم</th>`,h2='<tr>',h3='<tr>';
  for(const n of ws){colg+='<colgroup class="g">'+'<col>'.repeat(4)+'</colgroup>';h1+=`<th colspan="4" style="font-size:10.5px;padding:1px;white-space:normal;line-height:1.25">الأسبوع ${ORD[n]} ${fmt(wDate(n))}</th>`;for(const c of['e','h','a'])h2+=`<th style="height:62px"><div class="v">${COLF[c]}</div></th>`;h2+=`<th><div class="v">المجموع</div></th>`;h3+=`<th>${t.max.e}</th><th>${t.max.h}</th><th>${t.max.a}</th><th class="tr">${t.max.e+t.max.h+t.max.a}</th>`}
  if(fin){colg+='<colgroup class="g">'+'<col>'.repeat(4)+'</colgroup><colgroup class="g">'+'<col>'.repeat(3)+'</colgroup><colgroup class="g"><col></colgroup><colgroup class="g"><col><col></colgroup>';h1+=`<th colspan="4">متوسط الفصل الدراسي</th><th colspan="3">اختبارات</th><th rowspan="2" class="y"><div class="v" style="font-size:12px">الإجمالي</div></th><th colspan="2" style="font-size:10px">أيام الغياب</th>`;for(const c of['e','h','a'])h2+=`<th class="y" style="height:62px"><div class="v">${COLF[c]}</div></th>`;h2+=`<th class="y"><div class="v">المجموع</div></th><th class="y"><div class="v">الأول</div></th><th class="y"><div class="v">الثاني</div></th><th class="y"><div class="v">المجموع</div></th><th><div class="v">بدون عذر</div></th><th><div class="v">بعذر</div></th>`;h3+=`<th class="gr">${t.max.e}</th><th class="gr">${t.max.h}</th><th class="gr">${t.max.a}</th><th class="gr tr">${t.max.e+t.max.h+t.max.a}</th><th class="gr">${t.xmax}</th><th class="gr">${t.xmax}</th><th class="gr tr">${2*t.xmax}</th><th class="gr tr">${t.max.e+t.max.h+t.max.a+2*t.xmax}</th><th></th><th></th>`}
  h1+='</tr>';h2+='</tr>';h3+='</tr>';
- let body='';st.forEach((s,ri)=>{body+=`<tr style="height:${rh}px"><td>${s.n}</td><td class="nm" style="font-size:${nmFs(s.name,fin?172:186)}px">${esc(s.name)}</td>`;
-  for(const n of ws){for(const c of['e','h','a']){const cs=colState(n,c);if(cs==='none'){if(ri===0)body+=`<td rowspan="${st.length}" class="sh"><div class="vv">${esc(W(n).flag[c])}</div></td>`;continue}const v=cs==='active'?val(n,s.id,c):null;body+=`<td>${v??''}</td>`}const tt=weekTotal(n,s.id);body+=`<td class="tr">${tt??''}</td>`}
+ let body='';st.forEach((s,ri)=>{body+=`<tr style="height:${rh}px"><td>${s.n}</td><td class="nm" style="font-size:${nmFs(s.name,fin?172:186,fin?1:.98)}px">${esc(s.name)}</td>`;
+  for(const n of ws){for(const c of['e','h','a']){const cs=colState(n,c);if(cs==='none'){body+=colNote(ri,st.length,rh,W(n).flag[c],'sh');continue}const v=cs==='active'?val(n,s.id,c):null;body+=`<td>${v??''}</td>`}const tt=weekTotal(n,s.id);body+=`<td class="tr">${tt??''}</td>`}
   if(fin){const f=finalOf(s.id),ab=absCount(s.id);body+=`<td>${f.e??''}</td><td>${f.h??''}</td><td>${f.a??''}</td><td class="tr">${f.s40??''}</td><td>${f.x1??''}</td><td>${f.x2??''}</td><td class="tr">${f.s30??''}</td><td class="tr">${f.t70??''}</td><td>${ab.u||''}</td><td>${ab.x||0}</td>`}
   body+='</tr>'});
- return`<div class="page">${pHead(`سجل رصد درجات فصل ${esc(cls)}`)}<table>${colg}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table>${pFoot()}</div>`}
+ return`<div class="page${xl(fin?1:.98)}">${pHead(`سجل رصد درجات فصل ${esc(cls)}`)}<table>${colg}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table>${pFoot()}</div>`}
 /* يوم مقفول ومفيش ولا طالب غايب فيه (اليوم اللي لسه ما اترصدش ما يتحسبش) */
 const noAbs=d=>!!d&&d.st==='done'&&!studs().some(s=>d.ab&&d.ab[s.id]);
 function absPage(sh){const t=T(),st=studs(),rh=rowH(),fin=sh.type==='af',ws=sh.weeks;
@@ -681,11 +719,11 @@ function absPage(sh){const t=T(),st=studs(),rh=rowH(),fin=sh.type==='af',ws=sh.w
  for(const n of ws){colg+='<colgroup class="g">'+`<col ${dw}>`.repeat(5)+'</colgroup>';h1+=`<th colspan="5" style="font-size:10.5px;white-space:normal">الأسبوع ${ORD[n]} ${fmt(wDate(n))}</th>`;for(let i=0;i<5;i++){const on=daysOf(n)[i];h2+=`<th class="${on?'':'sh'}" style="height:62px"><div class="v">${DAYS[i]}</div></th>`;h3+=`<th class="${on?'':'sh'}">${dDate(n,i).getDate()}</th>`}}
  if(fin){colg+='<colgroup class="g"><col><col><col></colgroup>';h1+=`<th colspan="3">إجمالي الغياب</th>`;h2+=`<th rowspan="2" class="bl" style="height:70px"><div class="v" style="font-size:12px">غياب بعذر</div></th><th rowspan="2" class="bl"><div class="v" style="font-size:12px">بدون عذر</div></th><th rowspan="2" class="bl"><div class="v" style="font-size:12px">الإجمالي</div></th>`}
  h1+='</tr>';h2+='</tr>';h3+='</tr>';
- let body='';st.forEach((s,ri)=>{body+=`<tr style="height:${rh}px"><td>${s.n}</td><td class="nm" style="font-size:${fin?Math.min(15,nmFs(s.name,nw)+1.5):nmFs(s.name,nw)}px">${esc(s.name)}</td>`;
-  for(const n of ws){const w=W(n);for(let i=0;i<5;i++){if(!daysOf(n)[i]){body+=`<td class="sh"></td>`;continue}const d=w.days[i]||{};if(d.st==='off'){if(ri===0)body+=`<td rowspan="${st.length}" class="sh"><div class="vv">إجازة</div></td>`;continue}if(noAbs(d)){if(ri===0)body+=`<td rowspan="${st.length}"><div class="vv">لا غائب</div></td>`;continue}const a=d.ab&&d.ab[s.id];body+=`<td style="font-weight:700">${a==='u'?'غ':a==='x'?'ع':''}</td>`}}
+ let body='';st.forEach((s,ri)=>{body+=`<tr style="height:${rh}px"><td>${s.n}</td><td class="nm" style="font-size:${XF.fonts?nmFs(s.name,nw,.84):fin?Math.min(15,nmFs(s.name,nw)+1.5):nmFs(s.name,nw)}px">${esc(s.name)}</td>`;
+  for(const n of ws){const w=W(n);for(let i=0;i<5;i++){if(!daysOf(n)[i]){body+=`<td class="sh"></td>`;continue}const d=w.days[i]||{};if(d.st==='off'){body+=colNote(ri,st.length,rh,'إجازة','sh');continue}if(noAbs(d)){body+=colNote(ri,st.length,rh,'لا غائب','');continue}const a=d.ab&&d.ab[s.id];body+=`<td style="font-weight:700">${a==='u'?'غ':a==='x'?'ع':''}</td>`}}
   if(fin){const ab=absCount(s.id);body+=`<td>${ab.x||0}</td><td>${ab.u||''}</td><td class="tr">${ab.u+ab.x||''}</td>`}
   body+='</tr>'});
- return`<div class="page">${pHead(`سجل رصد غياب فصل ${esc(C().name)}`)}<table>${colg}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table><div class="pf" style="margin-top:4px;font-weight:400">غ = غياب بدون عذر · ع = غياب بعذر</div>${pFoot()}</div>`}
+ return`<div class="page${xl(.84)}">${pHead(`سجل رصد غياب فصل ${esc(C().name)}`,fin?' a14':'')}<table>${colg}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table><div class="pf lg" style="margin-top:4px;font-weight:400">غ = غياب بدون عذر · ع = غياب بعذر</div>${pFoot()}</div>`}
 let libs=null;function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 function getLibs(){return libs||(libs=Promise.all([loadScript('html-to-image.js'),loadScript('jspdf.umd.min.js')]).catch(e=>{libs=null;throw e}))}
 function pdfLines(pg){const P=pg.getBoundingClientRect(),k=210/794,M=new Map();
@@ -695,21 +733,21 @@ function pdfLines(pg){const P=pg.getBoundingClientRect(),k=210/794,M=new Map();
  const row=tb.tBodies[0]&&tb.tBodies[0].rows[0];if(row){const xs=[];for(const c of row.cells){const r=c.getBoundingClientRect();for(let i=0;i<(c.colSpan||1);i++)xs.push(r)}let i=0;for(const g of tb.querySelectorAll('colgroup')){const n=g.querySelectorAll('col').length,a=xs[i],b=xs[i+n-1];if(a&&b){add(a.right,T.top,a.right,T.bottom,2.2);add(b.left,T.top,b.left,T.bottom,2.2)}i+=n}}
  add(T.left,T.top,T.right,T.top,2.6);add(T.left,T.bottom,T.right,T.bottom,2.6);add(T.left,T.top,T.left,T.bottom,2.6);add(T.right,T.top,T.right,T.bottom,2.6);
  return[...M].map(([key,w])=>[...key.split(',').map(Number),w*k]).sort((p,q)=>p[4]-q[4])}
-let ttfP=null;function vecFonts(pdf){return(ttfP||(ttfP=loadScript('cairo-ttf.js').catch(e=>{ttfP=null;throw e}))).then(()=>{for(const w of[7,8,9]){pdf.addFileToVFS('C'+w+'.ttf',window.CAIRO_TTF[w]);pdf.addFont('C'+w+'.ttf','C'+w,'normal')}})}
+let ttfP=null;function vecFonts(pdf){return(ttfP||(ttfP=loadScript('cairo-ttf.js').catch(e=>{ttfP=null;throw e}))).then(()=>{for(const w of[7,8,9]){pdf.addFileToVFS('C'+w+'.ttf',window.CAIRO_TTF[w]);pdf.addFont('C'+w+'.ttf','C'+w,'normal')}if(XF.fonts)for(const k of XK){pdf.addFileToVFS(k+'.ttf',XF.fonts[k].ttf);pdf.addFont(k+'.ttf',k,'normal')}})}
 function bfix(s){if(!/[\u0600-\u06FF]/.test(s))return s;const m=s.match(/^([\s\/\\:·.,=\-–]*)([\s\S]*?)([\s\/\\:·.,=\-–]*)$/);return m?(m[3].trim()?m[3].trim()+' ':'')+m[2]+(m[1].trim()?' '+m[1].trim():''):s}
 function vecPage(pdf,pg,vl){const P=pg.getBoundingClientRect(),k=210/794,X=v=>(v-P.left)*k,Y=v=>(v-P.top)*k,rgb=c=>(c.match(/[\d.]+/g)||[]).map(Number);
  for(const c of pg.querySelectorAll('th,td')){const[r,g,b,a=1]=rgb(getComputedStyle(c).backgroundColor);if(r==null||a===0||(r>250&&g>250&&b>250))continue;const B=c.getBoundingClientRect();pdf.setFillColor(r,g,b);pdf.rect(X(B.left),Y(B.top),B.width*k,B.height*k,'F')}
  pdf.setDrawColor(0,0,0);pdf.setLineCap('square');for(const[x1,y1,x2,y2,w]of vl){pdf.setLineWidth(w);pdf.line(x1,y1,x2,y2)}
  const tw=document.createTreeWalker(pg,NodeFilter.SHOW_TEXT),rg=document.createRange();let n;
  while(n=tw.nextNode()){const t=n.nodeValue;if(!t.trim())continue;const el=n.parentElement,cs=getComputedStyle(el);if(cs.visibility==='hidden')continue;const fs=parseFloat(cs.fontSize),fw=+cs.fontWeight||400;
-  pdf.setFont(fw>=900?'C9':fw>=800?'C8':'C7');pdf.setFontSize(fs*k*72/25.4);const[r,g,b]=rgb(cs.color);pdf.setTextColor(r||0,g||0,b||0);
-  if(cs.writingMode.startsWith('vertical')){rg.selectNodeContents(n);const B=rg.getBoundingClientRect(),s=t.trim(),L=pdf.getTextWidth(s),cx=X(B.left+B.width/2),cy=Y(B.top+B.height/2),o=.195*fs*k;
-   if(el.closest('.v,.vv'))pdf.text(s,cx+o,cy+L/2,{angle:90});else pdf.text(s,cx-o,cy-L/2,{angle:270});continue}
+  const xk=XF.fonts?XK.find(q=>cs.fontFamily.startsWith(q)):null,xf=xk?XF.fonts[xk]:null,base=xf?xf.base:1303/1874;const lg=xk?q=>xfLig(pdf,xk,q):q=>q;const bo=xk&&xk!=='XA'&&fw>=600?{renderingMode:'fillThenStroke'}:{};if(bo.renderingMode)pdf.setLineWidth(fs*k/30);pdf.setFont(xk||(fw>=900?'C9':fw>=800?'C8':'C7'));pdf.setFontSize(fs*k*72/25.4);const[r,g,b]=rgb(cs.color);pdf.setTextColor(r||0,g||0,b||0);pdf.setDrawColor(r||0,g||0,b||0);
+  if(cs.writingMode.startsWith('vertical')){rg.selectNodeContents(n);const B=rg.getBoundingClientRect(),s=lg(t.trim()),L=pdf.getTextWidth(s),cx=X(B.left+B.width/2),cy=Y(B.top+B.height/2),o=(xf?xf.mid:.195)*fs*k;
+   if(el.closest('.v,.vv')){const vo=el.closest('.vo');if(vo){const h=rgb(getComputedStyle(vo.parentElement).backgroundColor);if(h[3]===0)h[0]=h[1]=h[2]=255;pdf.setDrawColor(h[0],h[1],h[2]);pdf.setLineWidth(3*k);pdf.text(s,cx+o,cy+L/2,{angle:90,renderingMode:'stroke'})}pdf.text(s,cx+o,cy+L/2,{angle:90,renderingMode:'fill',...bo})}else pdf.text(s,cx-o,cy-L/2,{angle:270,...bo});continue}
   const re=/\S+/g,lines=[];let m;while(m=re.exec(t)){rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);const q=rg.getClientRects()[0];if(!q||!q.width)continue;let ln=lines.find(l=>Math.abs(l.t-q.top)<2);if(!ln){ln={t:q.top,b:q.bottom,l:q.left,r:q.right,w:[]};lines.push(ln)}ln.l=Math.min(ln.l,q.left);ln.r=Math.max(ln.r,q.right);ln.w.push(m[0])}
-  for(const ln of lines)pdf.text(bfix(ln.w.join(' ')),X((ln.l+ln.r)/2),Y(ln.t+(ln.b-ln.t)*1303/1874),{align:'center'})}}
+  for(const ln of lines)pdf.text(lg(bfix(ln.w.join(' '))),X((ln.l+ln.r)/2),Y(ln.t+(ln.b-ln.t)*base),{align:'center',...bo})}}
 async function makePdf(sheets,fname){const msg=$('#pdfMsg');msg.textContent='بيتجهز الملف…';
  try{await getLibs();const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'p'});const host=$('#host');let vf=false;try{await vecFonts(pdf);vf=true}catch(e){}
-  for(let i=0;i<sheets.length;i++){msg.textContent=`بيتجهز الملف… ${i+1} من ${sheets.length}`;host.innerHTML=typeof sheets[i]==='string'?sheets[i]:pageHtml(sheets[i]);const pg=host.firstElementChild;let fe=null;try{await loadCert();fe=CA.css}catch(e){}fitNames(pg);const isCv=pg.classList.contains('cvp');if(isCv)await new Promise(r=>setTimeout(r,60));const vl=pg.querySelector('colgroup.g')?pdfLines(pg):null;let added=false;if(vl&&vf){try{if(i){pdf.addPage();added=true}vecPage(pdf,pg,vl);continue}catch(e){console.warn(e)}}if(vl)pg.classList.add('vec');const snap=async k=>{const wr=document.createElement('div');wr.style.cssText=`width:${794*k}px;height:${1123*k}px;overflow:hidden;background:#fff;direction:ltr`;host.appendChild(wr);wr.appendChild(pg);pg.style.transform=`scale(${k})`;pg.style.transformOrigin='0 0';const o={pixelRatio:1,backgroundColor:'#ffffff',width:794*k,height:1123*k};if(fe)o.fontEmbedCSS=fe;else o.skipFonts=true;const c=await htmlToImage.toCanvas(wr,o);if(!c.width)throw 0;return c};let cv;try{cv=await snap(4)}catch(e){cv=await snap(3)}if(i&&!added)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',1),'JPEG',0,0,210,297,undefined,'NONE');cv.width=cv.height=0;if(vl){pdf.setDrawColor(0,0,0);pdf.setLineCap('square');for(const[x1,y1,x2,y2,w]of vl){pdf.setLineWidth(w);pdf.line(x1,y1,x2,y2)}}}
+  for(let i=0;i<sheets.length;i++){msg.textContent=`بيتجهز الملف… ${i+1} من ${sheets.length}`;host.innerHTML=typeof sheets[i]==='string'?sheets[i]:pageHtml(sheets[i]);const pg=host.firstElementChild;let fe=null;try{await loadCert();fe=CA.css+XF.css}catch(e){}fitNames(pg);const isCv=pg.classList.contains('cvp');if(isCv)await new Promise(r=>setTimeout(r,60));const vl=pg.querySelector('colgroup.g')?pdfLines(pg):null;let added=false;if(vl&&vf){try{if(i){pdf.addPage();added=true}vecPage(pdf,pg,vl);continue}catch(e){console.warn(e)}}if(vl)pg.classList.add('vec');const snap=async k=>{const wr=document.createElement('div');wr.style.cssText=`width:${794*k}px;height:${1123*k}px;overflow:hidden;background:#fff;direction:ltr`;host.appendChild(wr);wr.appendChild(pg);pg.style.transform=`scale(${k})`;pg.style.transformOrigin='0 0';const o={pixelRatio:1,backgroundColor:'#ffffff',width:794*k,height:1123*k};if(fe)o.fontEmbedCSS=fe;else o.skipFonts=true;const c=await htmlToImage.toCanvas(wr,o);if(!c.width)throw 0;return c};let cv;try{cv=await snap(4)}catch(e){cv=await snap(3)}if(i&&!added)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',1),'JPEG',0,0,210,297,undefined,'NONE');cv.width=cv.height=0;if(vl){pdf.setDrawColor(0,0,0);pdf.setLineCap('square');for(const[x1,y1,x2,y2,w]of vl){pdf.setLineWidth(w);pdf.line(x1,y1,x2,y2)}}}
   host.innerHTML='';const blob=pdf.output('blob');const dl=window.claude&&claude.use?await claude.use('downloads'):null;
   if(!dl){msg.textContent='التحميل مش متاح هنا. افتح الصفحة من متصفح كروم.';return}
   await dl.save({filename:fname,data:blob});msg.textContent='اتحمل الملف ✓ افتحه واطبعه.'}
@@ -723,7 +761,7 @@ $('#pdfSel').addEventListener('click',()=>{const L=sheetList();const pre=new Set
   const upd=()=>{const n=d.querySelectorAll('[data-ps]:checked').length;d.querySelector('#psGo').textContent=n?`اطبع ${n} ${n>2?'صفحات':n===2?'صفحتين':'صفحة'}`:'اطبع'};upd();d.addEventListener('change',upd);
   d.onclick=e=>{const b=e.target.closest('button');if(!b)return;const cbs=[...d.querySelectorAll('[data-ps]')];
    if(b.id==='psNo')closeDlg();else if(b.id==='psAll'){cbs.forEach(c=>c.checked=true);upd()}else if(b.id==='psNone'){cbs.forEach(c=>c.checked=false);upd()}else if(b.id==='psCur'){const cp=new Set(curPair(L).map(x=>x.k));cbs.forEach(c=>c.checked=cp.has(c.dataset.ps));upd()}
-   else if(b.id==='psGo'){const sel=L.filter(x=>cbs.find(c=>c.dataset.ps===x.k&&c.checked));if(!sel.length){toast('اختار صفحة واحدة على الأقل',1);return}closeDlg();const nums=sel.map(x=>L.indexOf(x)+1);withWarn(()=>makePdf(sel,safe(`فصل ${C().name} صفحات ${nums.join('-')}`)+'.pdf'))}}})});
+   else if(b.id==='psGo'){const sel=L.filter(x=>cbs.find(c=>c.dataset.ps===x.k&&c.checked));if(!sel.length){toast('اختار صفحة واحدة على الأقل',1);return}closeDlg();const nums=sel.map(x=>L.indexOf(x)+1);const fn=safe(`فصل ${C().name} صفحات ${nums.join('-')}`);withWarn(()=>makePdf(sel,fn+'.pdf'))}}})});
 
 /* ---------------- الأوائل ---------------- */
 let topRes=null;
@@ -876,6 +914,7 @@ function rSet(){const t=T(),c=C();const b=$('#setBody');
  <label class="l">اليوم الأساسي<select class="f" data-ev="def" style="max-width:200px">${DAYS.map((d,i)=>`<option value="${i}"${(t.evDay??4)===i?' selected':''}>${d}</option>`).join('')}</select></label>
  <h3>أسابيع يوم التقييم فيها مختلف</h3>${Object.keys(t.evw||{}).sort((a,b)=>a-b).map(n=>`<div class="row" style="margin-top:6px"><span class="slot">الأسبوع ${ORD[n]||n}: ${DAYS[t.evw[n]]}</span><button class="btn sm red" data-evdel="${n}" aria-label="شيل">✕</button></div>`).join('')||'<p class="mute">مفيش، كل الأسابيع على اليوم الأساسي.</p>'}
  <div class="row" style="margin-top:8px"><select class="f" id="evW">${range(1,t.weeks).map(n=>`<option value="${n}"${n===curWeek()?' selected':''}>الأسبوع ${ORD[n]||n}</option>`).join('')}</select><select class="f" id="evD">${DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select><button class="btn" id="evAdd">أضف</button></div></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">خطوط الكشوف</h2><p class="mute">${XF.fonts?'خطوط ملف الإكسل متركبة على الجهاز ده ✓ وبتشتغل من غير نت.':'الكشوف دلوقتي بخط Cairo. اختار ملف الخطوط مرة واحدة على كل جهاز عشان تطلع بخطوط ملف الإكسل.'}</p><div class="row"><label class="btn${XF.fonts?'':' pri'}" style="display:inline-flex;align-items:center">${XF.fonts?'تغيير ملف الخطوط':'اختيار ملف الخطوط'}<input type="file" id="xfF" hidden></label></div></div>
  <div class="card" style="margin-top:12px"><h2 style="margin-top:0">عدد الأسابيع في القسمة</h2><p class="mute">التطبيق بيعد الأسابيع اللي فيها رصد لوحده. تقدر تشيل أسبوع من الحساب، أو تكتب الرقم بإيدك.</p>${calcHtml}</div>
  <div class="card" style="margin-top:12px"><h2 style="margin-top:0">فصل ${esc(c.name)}</h2><label class="l">اسم الفصل<input class="f" id="cName" value="${esc(c.name)}"></label>
  <label class="l" style="margin-top:8px">أسماء الطلاب (كل اسم في سطر، بالترتيب)<textarea class="f" id="cNames">${esc(studs().map(s=>s.name).join('\n'))}</textarea></label><div class="row" style="margin-top:8px"><button class="btn pri" id="cSave">حفظ الأسماء</button><button class="btn" id="cAdd">فصل جديد</button><button class="btn" id="tAdd">ترم جديد</button></div>
@@ -894,6 +933,7 @@ $('#setBody').addEventListener('change',e=>{const x=e.target,t=T();if(!t)return;
  else if(x.dataset.n){t.calc[x.dataset.n].n=x.value===''?null:Math.max(1,Number(x.value))}
  else if(x.dataset.x){const c=t.calc[x.dataset.x],n=+x.dataset.w;c.ex=c.ex.filter(v=>v!==n);if(!x.checked)c.ex.push(n);c.ex.sort((a,b)=>a-b)}
  else if(x.id==='impF'){importFile(x.files[0]);return}
+ else if(x.id==='xfF'){xfFile(x.files[0]);x.value='';return}
  else if(x.id==='mrgF'){mergeFile(x.files[0]);x.value='';return}else return;
  persist('cfg');if(x.dataset.n||x.dataset.x||x.dataset.m||x.dataset.t==='weeks')rSet()});
 $('#setBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
@@ -923,7 +963,7 @@ function importFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{c
 
 /* ---------------- تشغيل ---------------- */
 function boot(fromDb){if(!S.cfg)S.cfg=defCfg();{let ch=0;for(const t of S.cfg.terms){if(!t.hdr.subj){t.hdr.subj='الدراسات الاجتماعية';ch=1}if(t.hdr.teacher==='-'&&!t.hdr.tfix){t.hdr.teacher='';t.hdr.tfix=1;ch=1}if(t.hdr.coverTeacher==null){t.hdr.coverTeacher='';t.hdr.grade='الثاني الإعدادي';ch=1}}if(ch&&fromDb)persist('cfg')}for(const t of S.cfg.tpl)if(t.name==='مواظبة يدوي')t.name='مواظبة من الورق';ui.week=Math.min(ui.week,T()?T().weeks:1);if(!fromDb||!ui.booted||ui.autoW){if(T()){ui.week=startWeek();ui.aWeek=curWeek();ui.autoW=!fromDb}}ui.booted=1;if(!C()){renderHeader();go0();return}render()}
-loadLocal();boot();initDb();initDict();
+loadLocal();boot();xfLoad();initDb();initDict();
 function pinInput(el){const hh=document.querySelector('header').offsetHeight;const y=el.getBoundingClientRect().top+window.scrollY-hh-10;if(Math.abs(window.scrollY-y)>4)window.scrollTo({top:Math.max(0,y)})}
 $('#lastBox').addEventListener('focusin',e=>{if(e.target.classList.contains('gi')){const el=$('#gSearch');setTimeout(()=>pinInput(el),80);setTimeout(()=>pinInput(el),450)}});
 for(const id of ['#gSearch','#aSearch']){const el=$(id);el.addEventListener('focus',()=>{setTimeout(()=>pinInput(el),60);setTimeout(()=>pinInput(el),400)})}
