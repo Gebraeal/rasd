@@ -1,5 +1,5 @@
 /* Service worker – بيتولّد من build.py. VERSION بيتغيّر لوحده مع كل تعديل */
-const VERSION = 'aff80deb2ac9';
+const VERSION = '5e8567eccbbe';
 const FILES = ["./", "./apple-touch-icon.png", "./cairo-ttf.js", "./cert-assets.js", "./fonts.css", "./fonts/plex-arabic-400.woff2", "./fonts/plex-arabic-500.woff2", "./fonts/plex-arabic-600.woff2", "./fonts/plex-arabic-700.woff2", "./fonts/plex-latin-400.woff2", "./fonts/plex-latin-500.woff2", "./fonts/plex-latin-600.woff2", "./fonts/plex-latin-700.woff2", "./html-to-image.js", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./index.html", "./intro1.jpg", "./intro2.jpg", "./jspdf.umd.min.js", "./manifest.webmanifest", "./pwa.js", "./xlsx.js"];
 const CACHE = 'rasd-' + VERSION;
 self.addEventListener('install', e => {

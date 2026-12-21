@@ -5,6 +5,7 @@
   'use strict';
   var FONT = { XH: ['PT Bold Heading'], XA: ['Arial'], XB: ['Arial Black'], XR: ['AF_Aseer'] };
   var EMU = 9525;                                            // بكسل واحد (96dpi)
+  var CW = 1.065;                                            // Excel بيطبع الأعمدة أعرض من الشاشة بالنسبة دي (متقاسة على Excel 16)
   var enc = new TextEncoder();
   function esc(s) { return String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function hex(c) { var m = (c || '').match(/[\d.]+/g) || [0, 0, 0]; if (m.length > 3 && +m[3] === 0) return null; return m.slice(0, 3).map(function (v) { return Math.round(+v).toString(16).padStart(2, '0'); }).join('').toUpperCase(); }
@@ -35,7 +36,7 @@
       var l = o.fill ? idx(fills, '<fill><patternFill patternType="solid"><fgColor rgb="FF' + o.fill + '"/><bgColor indexed="64"/></patternFill></fill>') : 0;
       var e = function (n, s) { return s ? '<' + n + ' style="' + s + '"><color rgb="FF000000"/></' + n + '>' : '<' + n + '/>'; }, B = o.bd || {};
       var b = idx(bords, '<border>' + e('left', B.l) + e('right', B.r) + e('top', B.t) + e('bottom', B.b) + '<diagonal/></border>');
-      return idx(xfs, '<xf numFmtId="0" fontId="' + f + '" fillId="' + l + '" borderId="' + b + '" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="' + (o.h || 'center') + '" vertical="center"' + (o.rot ? ' textRotation="90"' : '') + (o.shrink ? ' shrinkToFit="1"' : '') + ' readingOrder="2"/></xf>');
+      return idx(xfs, '<xf numFmtId="0" fontId="' + f + '" fillId="' + l + '" borderId="' + b + '" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="' + (o.h || 'center') + '" vertical="center"' + (o.rot ? ' textRotation="90"' : '') + (o.shrink ? ' shrinkToFit="1"' : '') + ' ' + (o.ind ? 'indent="1" ' : '') + 'readingOrder="2"/></xf>');
     };
     this.xml = function () {
       var w = function (n, a) { return '<' + n + ' count="' + a.length + '">' + a.join('') + '</' + n + '>'; };
@@ -55,7 +56,7 @@
   var DR = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
   function sheetXml(o) {
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0"' + (o.rtl ? ' rightToLeft="1"' : '') + ' workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="14.25"/><cols>' +
-      o.cols.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (w / 8).toFixed(4) + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' + o.rows + '</sheetData>' +
+      o.cols.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (w / 8 / CW).toFixed(4) + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' + o.rows + '</sheetData>' +
       (o.merges.length ? '<mergeCells count="' + o.merges.length + '">' + o.merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '') +
       '<printOptions horizontalCentered="1"/><pageMargins left="' + o.mx + '" right="' + o.mx + '" top="' + o.mt + '" bottom="0" header="0" footer="0"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"' + '/>' + (o.draw ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
   }
@@ -76,8 +77,10 @@
     var cell = function (r, c, t, s, num) { return '<c r="' + col(c) + r + '" s="' + s + '"' + (t === '' || t == null ? '/>' : num ? '><v>' + t + '</v></c>' : ' t="inlineStr"><is><t xml:space="preserve">' + esc(t) + '</t></is></c>'); };
     var ph = pg.querySelector('.ph'), pt = pg.querySelector('.pt'), a = (ph.children[0].innerText || '').split('\n'), hp = ph.getBoundingClientRect().height / 2;
     var fa = fontOf(ph.children[0]), fb = fontOf(ph.children[1]); fa.h = 'right'; fb.h = 'left';
-    row(1, hp, cell(1, 0, a[0], st.get(fa)) + cell(1, n - 1, ph.children[1].textContent, st.get(fb)));
-    row(2, hp, cell(2, 0, a[1] || '', st.get(fa)));
+    // كل كلام برّه الجدول في خلايا مدموجة بعرضه، عشان ما يخرجش برّه منطقة الطباعة
+    var half = Math.ceil(n / 2), span = function (r, c0, c1) { merges.push(col(c0) + r + ':' + col(c1) + r); };
+    row(1, hp, cell(1, 0, a[0], st.get(fa)) + cell(1, half, ph.children[1].textContent, st.get(fb))); span(1, 0, half - 1); span(1, half, n - 1);
+    row(2, hp, cell(2, 0, a[1] || '', st.get(fa))); span(2, 0, n - 1);
     var ft = fontOf(pt), s3 = st.get(ft), l = ''; for (var i = 0; i < n; i++) l += cell(3, i, i ? '' : pt.textContent, s3); merges.push('A3:' + col(n - 1) + '3');
     row(3, tb.getBoundingClientRect().top - pt.getBoundingClientRect().top, l);
     var shapes = '', id = 2, last = trs.length - 1;
@@ -85,7 +88,7 @@
       var x = '';
       for (var c = 0; c < n; c++) {
         var q = g[r][c]; if (!q) continue; var td = q.td, first = !q.i && !q.j, th = td.tagName === 'TH', v = td.querySelector('.v'), o = td.querySelector('.vo'), f = fontOf(v || td), bg = hex(getComputedStyle(td).backgroundColor);
-        f.fill = bg && bg !== 'FFFFFF' ? bg : null; f.rot = !!v; f.shrink = !v; if (td.classList.contains('nm')) f.h = 'right';
+        f.fill = bg && bg !== 'FFFFFF' ? bg : null; f.rot = !!v; f.shrink = !v; if (td.classList.contains('nm')) { f.h = 'right'; f.ind = 1; }
         // اتجاه الحدود في XML بتاع الورقة العربي: left = بداية العمود (يمين الشاشة)
         f.bd = { l: edge[c] ? 'thick' : 'thin', r: edge[c + 1] ? 'thick' : 'thin', t: th || r === nh ? 'thick' : 'thin', b: th || r === last ? 'thick' : 'thin' };
         if (td.colSpan > 1) { if (q.j) f.bd.l = null; if (q.j < td.colSpan - 1) f.bd.r = null; } if (td.rowSpan > 1) { if (q.i) f.bd.t = null; if (q.i < td.rowSpan - 1) f.bd.b = null; }
@@ -95,8 +98,8 @@
       }
       row(R0 + r + 1, rowsH[r], x);
     });
-    var rr = R0 + last + 2; pg.querySelectorAll('.pf').forEach(function (p) { var f = fontOf(p); f.h = 'right'; row(rr, p.getBoundingClientRect().height + 5, cell(rr, 0, p.textContent, st.get(f))); rr++; });
-    return { xml: sheetXml({ rtl: true, cols: cols, rows: out, merges: merges, mx: .25, mt: .1, draw: !!shapes }), draw: shapes ? DR + shapes + '</xdr:wsDr>' : null };
+    var rr = R0 + last + 2; pg.querySelectorAll('.pf').forEach(function (p) { var f = fontOf(p); f.h = 'right'; row(rr, p.getBoundingClientRect().height + 5, cell(rr, 0, p.textContent, st.get(f))); span(rr, 0, n - 1); rr++; });
+    return { xml: sheetXml({ rtl: true, cols: cols, rows: out, merges: merges, mx: .2, mt: .1, draw: !!shapes }), area: '$A$1:$' + col(n - 1) + '$' + (rr - 1), draw: shapes ? DR + shapes + '</xdr:wsDr>' : null };
   }
   /* ---------- الغلاف والمحضر: صورة الصفحة + الكلام بخط حقيقي ---------- */
   function coverSheet(pg, jpg, st) {
@@ -104,7 +107,7 @@
     var at = function (x, y) { var r = 0; while (r < 2 && y >= H[r]) y -= H[r++]; return [0, Math.round(x * EMU), r, Math.round(y * EMU)]; };
     pg.querySelectorAll('.cvt').forEach(function (e) { if (!e.textContent.trim()) return; var r = e.getBoundingClientRect(), f = fontOf(e), y = r.top - P.top - 8; sh += box(id++, e.textContent, f, false, at(r.left - P.left, y), at(r.right - P.left, y + r.height + 16)); });
     var pic = '<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="' + 794 * EMU + '" cy="' + 1122 * EMU + '"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="page"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
-    return { xml: sheetXml({ cols: [795], rows: H.map(function (h, i) { return '<row r="' + (i + 1) + '" ht="' + h * .75 + '" customHeight="1"/>'; }).join(''), merges: [], mx: 0, mt: 0, draw: true }), draw: DR + pic + sh + '</xdr:wsDr>', jpg: jpg };
+    return { xml: sheetXml({ cols: [795], rows: H.map(function (h, i) { return '<row r="' + (i + 1) + '" ht="' + h * .75 + '" customHeight="1"/>'; }).join(''), merges: [], mx: 0, mt: 0, draw: true }), area: '$A$1:$A$3', draw: DR + pic + sh + '</xdr:wsDr>', jpg: jpg };
   }
 
   /* pages: [{name, el, jpg}] بترجع Blob */
@@ -125,7 +128,7 @@
         var n = S.length;
         return zip([['[Content_Types].xml', H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="bin" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.printerSettings"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + ct + '</Types>'],
           ['_rels/.rels', PR + rel(1, 'officeDocument', 'xl/workbook.xml') + '</Relationships>'],
-          ['xl/workbook.xml', H + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"><sheets>' + S.map(function (s, i) { return '<sheet name="' + esc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+          ['xl/workbook.xml', H + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"><sheets>' + S.map(function (s, i) { return '<sheet name="' + esc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets><definedNames>' + S.map(function (s, i) { return '<definedName name="_xlnm.Print_Area" localSheetId="' + i + '">' + esc("'" + s.name.replace(/'/g, "''") + "'!" + s.area) + '</definedName>'; }).join('') + '</definedNames></workbook>'],
           ['xl/_rels/workbook.xml.rels', PR + S.map(function (s, i) { return rel(i + 1, 'worksheet', 'worksheets/sheet' + (i + 1) + '.xml'); }).join('') + rel(n + 1, 'styles', 'styles.xml') + '</Relationships>'],
           ['xl/styles.xml', st.xml()]].concat(F));
       }
