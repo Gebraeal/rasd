@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>تجميع أعمال السنة</title>
+<meta name="description" content="رصد درجات أعمال السنة الأسبوعية وتجميعها لأي عدد أسابيع، من غير نت.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b5563">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="../fonts.css">
+<style>
+:root{color-scheme:light;--bg:#f3f6f6;--card:#fff;--ink:#10222a;--mute:#4d626b;--line:#c9d5d8;--main:#0b5563;--soft:#dcedf0;--acc:#ffd24a;--red:#b3261e;--miss:#ffd9d6;--sum:#e6ebec}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.55 'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;padding-bottom:96px;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+header{background:var(--main);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px;line-height:1.2;margin:0;flex:1 1 auto;font-weight:700}
+header select{background:#fff;color:var(--ink);border:0;border-radius:10px;min-height:44px;padding:6px 10px;max-width:62vw;font-weight:600}
+main{max-width:900px;margin:0 auto;padding:14px 12px}
+section{display:none}section.on{display:block}
+h2{font-size:19px;margin:20px 0 8px}h2:first-child{margin-top:4px}
+p{margin:6px 0}.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}.scroll>*{flex:none}
+.btn,.chip{border:1.5px solid var(--line);background:#fff;border-radius:11px;min-height:44px;padding:8px 14px;font-weight:600}
+.chip{border-radius:99px}
+.btn.pri,.chip.on,.seg .on{background:var(--main);border-color:var(--main);color:#fff}
+.chip.done::after{content:' ✓'}
+.btn.red{color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+.seg{display:inline-flex;border:1.5px solid var(--main);border-radius:11px;overflow:hidden}
+.seg button{border:0;background:#fff;min-height:42px;padding:6px 14px;font-weight:600}
+label.f{display:grid;gap:3px;font-size:14px;color:var(--mute);flex:1 1 150px}
+label.f input,label.f select,textarea{border:1.5px solid var(--line);border-radius:10px;background:#fff;min-height:44px;padding:8px 10px;font-size:16px;color:var(--ink);width:100%}
+textarea{min-height:180px;line-height:1.8}
+.tw{background:#fff;border:2px solid var(--ink);border-radius:8px;overflow-x:auto}
+table.g{border-collapse:collapse;width:100%}
+.g th,.g td{border:1px solid #9fb0b5;text-align:center;padding:0;height:46px}
+.g th{background:var(--soft);font-size:14px;line-height:1.2;padding:6px 2px;font-weight:700}
+.g th small{display:block;font-weight:600;color:var(--mute);font-size:13px}
+.g .n{text-align:start;padding:2px 8px;font-weight:600;line-height:1.3}
+.g .i{width:32px;font-size:14px;color:var(--mute)}
+.g .c{width:17%;max-width:90px}.g .s{background:var(--sum);font-weight:700;width:14%;max-width:80px}
+.g input{width:100%;height:45px;border:0;background:transparent;text-align:center;font-size:18px;font-weight:700;border-radius:0}
+.g input:focus{background:#fff6d6;outline:3px solid var(--main);outline-offset:-3px}
+.g td.miss{background:var(--miss)}
+.g .red{color:var(--red)}
+#bar{position:fixed;inset-inline:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:9;padding-bottom:env(safe-area-inset-bottom,0px)}
+#bar>div{display:flex;max-width:900px;margin:0 auto}
+#nav button{flex:1;border:0;background:none;min-height:62px;font-weight:600;font-size:15px;color:var(--mute);border-top:4px solid transparent}
+#nav button.on{color:var(--main);border-top-color:var(--main)}
+#keys{display:none!important;gap:8px;padding:8px 12px}
+body.typing #keys{display:flex!important}body.typing #nav{display:none}
+#keys button{flex:1}
+#toast{position:fixed;inset-inline:16px;bottom:88px;margin:auto;max-width:460px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.on{opacity:1}
+.big{font-size:26px;font-weight:700;line-height:1.2}
+.hide{display:none!important}
+.warn{background:#fff3cf;border-color:#e2bd4a}
+#print{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:480px){.g .n{font-size:14px;padding:2px 5px}.g .i{width:26px}.g input{font-size:17px}#sumTb .i{display:none}#sumTb th{font-size:12px;padding:6px 1px}#sumTb th small{font-size:12px}#sumTb .n{min-width:88px!important}#sumTb .c,#sumTb .s{width:auto}#sumTb .c{min-width:36px}}
+@media print{
+ @page{size:A4 portrait;margin:8mm 6mm}
+ body{background:#fff;padding:0;font-family:Arial,'IBM Plex Sans Arabic',sans-serif;color:#000}
+ header,main,#bar,#toast{display:none!important}#print{display:block}
+ #print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .pg{break-after:page;break-inside:avoid}.pg:last-child{break-after:auto}
+ .ph{display:flex;justify-content:space-between;font-weight:700;font-size:12pt;line-height:1.45;margin-bottom:2mm}
+ .pg table{border-collapse:collapse;width:100%;table-layout:fixed;border:2.2pt solid #000}
+ .pg th,.pg td{border:.6pt solid #000;text-align:center;padding:0;font-size:10.5pt;font-weight:700;overflow:hidden}
+ .pg td{height:var(--h);line-height:1}
+ .pg thead{border-bottom:1.8pt solid #000}
+ .pg .v{height:23mm}.pg .v span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5pt;line-height:1.1;display:inline-block;max-height:22mm}
+ .pg .e{border-inline-end:1.8pt solid #000}
+ .pg .t{background:#d8d8d8}
+ .pg .nm{text-align:start;padding-inline-start:1.5mm;white-space:nowrap;font-size:var(--nf,10pt)}
+ .pg .ft{font-weight:700;margin-top:3mm}
+}
+</style>
+</head>
+<body>
+<header><h1>تجميع أعمال السنة</h1><select id="book" aria-label="الفصل"></select></header>
+<main>
+ <section id="s-new">
+  <div class="card">
+   <p class="big">ضيف فصلك وابدأ الرصد</p>
+   <p>اكتب الأسماء أو الصقها من الإكسل أو الواتساب، كل اسم في سطر. الدرجات بتتحفظ على جهازك أنت، والتطبيق شغال من غير نت.</p>
+   <div class="row"><label class="f">الفصل<input id="nCls" placeholder="مثلاً 3/2"></label><label class="f">المادة<input id="nSub" placeholder="مثلاً الدراسات"></label></div>
+   <p><label class="f">أسماء الطلبة<textarea id="nNames"></textarea></label></p>
+   <div class="row"><button class="btn pri" id="nAdd">إضافة الفصل</button><button class="btn" id="nDemo">جرّب بفصل تجريبي</button><button class="btn" id="nRest">استرجاع نسخة احتياطية</button><button class="btn hide" id="nBack">رجوع</button></div>
+  </div>
+ </section>
+
+ <section id="s-rec">
+  <div class="row"><span class="seg tsel"></span><span id="recInfo" class="mute"></span></div>
+  <div class="scroll" id="months" style="margin-top:10px"></div>
+  <div class="scroll" id="weeks"></div>
+  <div class="tw"><table class="g" id="recT"></table></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="undo" disabled>تراجع</button><button class="btn" id="fill">املا الفاضي بدرجة واحدة</button><button class="btn" id="dir"></button></div>
+  <div class="card hide" id="fillBox" style="margin-top:12px"><div class="row"><label class="f">الخانة<select id="fC"></select></label><label class="f">الدرجة<input id="fV" inputmode="numeric"></label><button class="btn pri" id="fOk">املا الفاضي</button></div></div>
+  <p class="mute">الخانة الحمرا درجة ناقصة. النشاط اللي ما ترصدوش لأي طالب في الأسبوع ما بيتحسبش. «غ» = غايب، وبتتحسب صفر.</p>
+ </section>
+
+ <section id="s-sum">
+  <div class="row"><span class="seg tsel"></span></div>
+  <div class="card" style="margin-top:10px">
+   <p class="big" id="sumT"></p>
+   <div class="row"><label class="f">اجمع من أسبوع<select id="from"></select></label><label class="f">لحد أسبوع<select id="to"></select></label></div>
+   <div class="scroll" id="quick" style="margin-top:10px"></div>
+   <details><summary style="min-height:40px;cursor:pointer">استثناء أسابيع من الجمع</summary><div class="row" id="exc"></div></details>
+  </div>
+  <div class="card warn hide" id="sumW"></div>
+  <div class="tw"><table class="g" id="sumTb"></table></div>
+  <p class="mute" id="sumN"></p>
+ </section>
+
+ <section id="s-prt">
+  <div class="row"><span class="seg tsel"></span></div>
+  <h2>كشوف الشهور</h2><div class="row" id="pM"></div>
+  <h2>كشف التجميع</h2><div class="row"><button class="btn pri" id="pS">طباعة التجميع</button><button class="btn" id="pA">طباعة الترم كله</button></div>
+  <p class="mute">الطباعة A4. لو عايز ملف PDF، اختار «حفظ كملف PDF» من شباك الطباعة.</p>
+ </section>
+
+ <section id="s-set">
+  <h2>الفصل ده</h2>
+  <div class="card"><div class="row"><label class="f">الفصل<input id="eCls"></label><label class="f">المادة<input id="eSub"></label></div>
+   <details><summary style="min-height:44px;cursor:pointer;padding-top:10px">الأسماء (<span id="eCnt"></span>)</summary><div id="eNames"></div>
+    <p><label class="f">إضافة أسماء، كل اسم في سطر<textarea id="eMore" style="min-height:90px"></textarea></label></p>
+    <div class="row"><button class="btn pri" id="eAdd">إضافة</button><button class="btn" id="eSort">ترتيب أبجدي</button></div></details>
+   <div class="row" style="margin-top:10px"><button class="btn" id="eNew">+ فصل جديد</button><button class="btn red" id="eDel">مسح الفصل ده</button></div></div>
+  <h2>بيانات الكشف</h2>
+  <div class="card row" id="info"></div>
+  <h2>الترم والدرجات</h2>
+  <div class="card"><div class="row"><span class="seg tsel"></span></div><div class="row" id="termF" style="margin-top:10px"></div><div class="row" id="maxF" style="margin-top:10px"></div></div>
+  <h2>النسخة الاحتياطية</h2>
+  <div class="card"><p>درجاتك على الجهاز ده بس. احفظ نسخة كل أسبوع في مكان تاني، زي Drive أو الواتساب.</p><div class="row"><button class="btn pri" id="bSave">حفظ نسخة</button><button class="btn" id="bLoad">استرجاع نسخة</button></div></div>
+  <input type="file" id="file" accept=".json,application/json" class="hide">
+ </section>
+</main>
+<div id="bar">
+ <div id="keys"><button class="btn" data-k="غ">غ غايب</button><button class="btn" data-k="">امسح</button><button class="btn pri" data-k="next">التالي</button></div>
+ <div id="nav"><button data-s="rec">الرصد</button><button data-s="sum">التجميع</button><button data-s="prt">الطباعة</button><button data-s="set">الإعدادات</button></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="print"></div>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
