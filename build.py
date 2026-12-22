@@ -4,6 +4,7 @@
 
   src/   = ملفات تطبيق Claude زي ما هي (index.html وباقي الملفات)
   pwa/   = إضافات النسخة المستقلة (pwa.js، service worker، الخطوط، الأيقونات)
+  tagmee/ = تطبيق «تجميع أعمال السنة» للمدرسين (مستقل، بيتنشر في docs/tagmee)
   docs/  = الناتج اللي بيتنشر على GitHub Pages (ما تعدّلش فيه بإيدك)
 
 أي تطوير: عدّل في src/index.html (أو انسخ أحدث نسخة من Claude فيه)، وبعدين:
@@ -80,4 +81,15 @@ version = h.hexdigest()[:12]
 sw = (PWA / 'sw.template.js').read_text(encoding='utf-8')
 sw = sw.replace('__VERSION__', version).replace('__FILES__', json.dumps(['./'] + ['./' + p for p in files], ensure_ascii=False))
 (OUT / 'sw.js').write_text(sw, encoding='utf-8')
+
+# 4) تطبيق التجميع: مستقل، ومالوش علاقة بقايمة ملفات رصد ولا نسختها
+TAG = OUT / 'tagmee'
+shutil.copytree(ROOT / 'tagmee', TAG, ignore=shutil.ignore_patterns('sw.template.js', 'test*'))
+tag = ['./' + p.name for p in sorted(TAG.iterdir())]
+shared = ['../fonts.css'] + ['../' + p.relative_to(OUT).as_posix() for p in sorted((OUT / 'fonts').iterdir())]
+h = hashlib.sha256()
+for p in tag + shared:
+    h.update(p.encode()); h.update((TAG / p).read_bytes())
+sw = (ROOT / 'tagmee' / 'sw.template.js').read_text(encoding='utf-8')
+(TAG / 'sw.js').write_text(sw.replace('__VERSION__', h.hexdigest()[:12]).replace('__FILES__', json.dumps(['./'] + tag + shared)), encoding='utf-8')
 print(f'build: تمام – {len(files)} ملف، النسخة {version}')
