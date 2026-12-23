@@ -86,7 +86,7 @@ sw = sw.replace('__VERSION__', version).replace('__FILES__', json.dumps(['./'] +
 TAG = OUT / 'tagmee'
 shutil.copytree(ROOT / 'tagmee', TAG, ignore=shutil.ignore_patterns('sw.template.js', 'test*'))
 tag = ['./' + p.name for p in sorted(TAG.iterdir())]
-shared = ['../fonts.css'] + ['../' + p.relative_to(OUT).as_posix() for p in sorted((OUT / 'fonts').iterdir())]
+shared = ['../fonts.css', '../jspdf.umd.min.js', '../cairo-ttf.js'] + ['../' + p.relative_to(OUT).as_posix() for p in sorted((OUT / 'fonts').iterdir())]
 h = hashlib.sha256()
 for p in tag + shared:
     h.update(p.encode()); h.update((TAG / p).read_bytes())

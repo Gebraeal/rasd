@@ -135,9 +135,14 @@ body.typing #keys{display:flex!important}body.typing #nav{display:none}
 
  <section id="s-prt">
   <div class="row"><span class="seg tsel"></span></div>
-  <h2>كشوف الشهور</h2><div class="row" id="pM"></div>
-  <h2>كشف التجميع</h2><div class="row"><button class="btn pri" id="pS">طباعة التجميع</button><button class="btn" id="pA">طباعة الترم كله</button></div>
-  <p class="mute">الطباعة A4. لو عايز ملف PDF، اختار «حفظ كملف PDF» من شباك الطباعة.</p>
+  <div class="card" style="margin-top:10px">
+   <label class="f">الكشوف اللي عايزها<select id="pW"></select></label>
+   <div class="row" style="margin-top:12px"><button class="btn pri" id="pD" style="flex:1 1 220px;min-height:52px"></button><button class="btn" id="pAll" style="flex:1 1 180px;min-height:52px"></button></div>
+   <p class="mute">ملف PDF مقاس A4 تاخده على فلاشة أو تبعته، وتطبعه من أي مكان.</p>
+   <div class="or">أو</div>
+   <button class="btn" id="pP">طباعة على طابعة متوصلة</button>
+  </div>
+  <div class="card hide" id="pF"></div>
  </section>
 
  <section id="s-set">
@@ -165,6 +170,7 @@ body.typing #keys{display:flex!important}body.typing #nav{display:none}
 <div id="print"></div>
 <script src="calc.js"></script>
 <script src="names.js"></script>
+<script src="pdf.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
