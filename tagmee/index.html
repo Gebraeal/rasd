@@ -20,7 +20,9 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 header{background:var(--main);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 header h1{font-size:20px;line-height:1.2;margin:0;flex:1 1 auto;font-weight:700}
-header select{background:#fff;color:var(--ink);border:0;border-radius:10px;min-height:44px;padding:6px 10px;max-width:62vw;font-weight:600}
+#books{flex:1 1 100%;padding:2px 0 4px;scrollbar-width:none}#books .chip{background:transparent;border-color:#8fb9c1;color:#fff}#books .chip.on{background:#fff;border-color:#fff;color:var(--main);font-weight:700}#books .add{border-style:dashed}
+.imp{display:flex;gap:10px;align-items:center}.imp input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--main)}.imp b{flex:none}.imp.no{opacity:.6}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);margin:16px 0 8px}.or::before,.or::after{content:'';flex:1;border-top:1px solid var(--line)}
 main{max-width:900px;margin:0 auto;padding:14px 12px}
 section{display:none}section.on{display:block}
 h2{font-size:19px;margin:20px 0 8px}h2:first-child{margin-top:4px}
@@ -88,16 +90,24 @@ body.typing #keys{display:flex!important}body.typing #nav{display:none}
 </style>
 </head>
 <body>
-<header><h1>تجميع أعمال السنة</h1><select id="book" aria-label="الفصل"></select></header>
+<header><h1>تجميع أعمال السنة</h1><nav id="books" class="scroll" aria-label="الفصول"></nav></header>
 <main>
  <section id="s-new">
   <div class="card">
    <p class="big">ضيف فصلك وابدأ الرصد</p>
-   <p>اكتب الأسماء أو الصقها من الإكسل أو الواتساب، كل اسم في سطر. الدرجات بتتحفظ على جهازك أنت، والتطبيق شغال من غير نت.</p>
+   <p>عندك قوايم الفصول على إكسل؟ اختار الملف، والتطبيق يجيب الأسماء لوحده، ولو فيه كذا فصل يجيبهم كلهم. الأسماء والدرجات بتفضل على جهازك أنت.</p>
+   <div class="row"><button class="btn pri" id="nXl" style="flex:1 1 220px;min-height:52px">استيراد الأسماء من إكسل</button></div>
+   <div class="or">أو اكتبهم بإيدك</div>
    <div class="row"><label class="f">الفصل<input id="nCls" placeholder="مثلاً 3/2"></label><label class="f">المادة<input id="nSub" placeholder="مثلاً الدراسات"></label></div>
-   <p><label class="f">أسماء الطلبة<textarea id="nNames"></textarea></label></p>
-   <div class="row"><button class="btn pri" id="nAdd">إضافة الفصل</button><button class="btn" id="nDemo">جرّب بفصل تجريبي</button><button class="btn" id="nRest">استرجاع نسخة احتياطية</button><button class="btn hide" id="nBack">رجوع</button></div>
+   <p><label class="f">أسماء الطلبة، كل اسم في سطر<textarea id="nNames" style="min-height:130px"></textarea></label></p>
+   <div class="row"><button class="btn" id="nAdd">إضافة الفصل</button><button class="btn" id="nDemo">جرّب بفصل تجريبي</button><button class="btn" id="nRest">استرجاع نسخة احتياطية</button><button class="btn hide" id="nBack">رجوع</button></div>
   </div>
+ </section>
+
+ <section id="s-imp">
+  <div class="card"><p class="big" id="iT"></p><p id="iP"></p><div class="row" id="iS"><label class="f">المادة<input id="iSub" placeholder="مثلاً الدراسات"></label></div></div>
+  <div id="iL"></div>
+  <div class="row"><button class="btn pri" id="iOk" style="flex:1 1 180px;min-height:52px"></button><button class="btn" id="iNo">إلغاء</button></div>
  </section>
 
  <section id="s-rec">
@@ -135,7 +145,7 @@ body.typing #keys{display:flex!important}body.typing #nav{display:none}
   <div class="card"><div class="row"><label class="f">الفصل<input id="eCls"></label><label class="f">المادة<input id="eSub"></label></div>
    <details><summary style="min-height:44px;cursor:pointer;padding-top:10px">الأسماء (<span id="eCnt"></span>)</summary><div id="eNames"></div>
     <p><label class="f">إضافة أسماء، كل اسم في سطر<textarea id="eMore" style="min-height:90px"></textarea></label></p>
-    <div class="row"><button class="btn pri" id="eAdd">إضافة</button><button class="btn" id="eSort">ترتيب أبجدي</button></div></details>
+    <div class="row"><button class="btn pri" id="eAdd">إضافة</button><button class="btn" id="eXl">إضافة من إكسل</button><button class="btn" id="eSort">ترتيب أبجدي</button></div></details>
    <div class="row" style="margin-top:10px"><button class="btn" id="eNew">+ فصل جديد</button><button class="btn red" id="eDel">مسح الفصل ده</button></div></div>
   <h2>بيانات الكشف</h2>
   <div class="card row" id="info"></div>
@@ -145,6 +155,7 @@ body.typing #keys{display:flex!important}body.typing #nav{display:none}
   <div class="card"><p>درجاتك على الجهاز ده بس. احفظ نسخة كل أسبوع في مكان تاني، زي Drive أو الواتساب.</p><div class="row"><button class="btn pri" id="bSave">حفظ نسخة</button><button class="btn" id="bLoad">استرجاع نسخة</button></div></div>
   <input type="file" id="file" accept=".json,application/json" class="hide">
  </section>
+ <input type="file" id="xl" accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hide" aria-label="ملف الإكسل">
 </main>
 <div id="bar">
  <div id="keys"><button class="btn" data-k="غ">غ غايب</button><button class="btn" data-k="">امسح</button><button class="btn pri" data-k="next">التالي</button></div>
@@ -153,6 +164,7 @@ body.typing #keys{display:flex!important}body.typing #nav{display:none}
 <div id="toast" role="status"></div>
 <div id="print"></div>
 <script src="calc.js"></script>
+<script src="names.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
