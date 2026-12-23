@@ -53,18 +53,21 @@ function change(list) { // [{kind,t,w,sid,k,v}]
 }
 
 /* ---------- الرسم ---------- */
-function show(s) { scr = S.books.length ? s : 'new'; document.body.classList.remove('typing'); render(); scrollTo(0, 0); }
+function show(s) { scr = S.books.length || s === 'imp' ? s : 'new'; document.body.classList.remove('typing'); render(); scrollTo(0, 0); }
 function render() {
-  if (!S.books.length) scr = 'new';
+  if (!S.books.length && scr !== 'imp') scr = 'new';
   $$('section').forEach(e => e.classList.toggle('on', e.id === 's-' + scr));
   $$('#nav button').forEach(e => { e.classList.toggle('on', e.dataset.s === scr); });
-  $('#bar').classList.toggle('hide', !S.books.length);
-  $('#book').classList.toggle('hide', !S.books.length);
+  $('#bar').classList.toggle('hide', !S.books.length || scr === 'imp');
+  $('#books').classList.toggle('hide', !S.books.length || scr === 'imp');
   $('#nBack').classList.toggle('hide', !S.books.length);
-  $('#book').innerHTML = S.books.map(b => `<option value="${esc(b.id)}"${b === B() ? ' selected' : ''}>${esc([b.cls, b.sub].filter(Boolean).join(' – ') || 'فصل')}</option>`).join('');
+  $('#books').innerHTML = S.books.map(b => { const o = b === B() && scr !== 'new'; return `<button class="chip${o ? ' on' : ''}" data-b="${esc(b.id)}" aria-pressed="${o}">${esc(label(b))}</button>`; }).join('') + `<button class="chip add${scr === 'new' ? ' on' : ''}" data-new="1">+ فصل</button>`;
+  $('#books .on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $$('.tsel').forEach(e => e.innerHTML = S.terms.map((t, i) => `<button data-t="${i}" class="${i === S.term ? 'on' : ''}">${t.name}</button>`).join(''));
-  if (S.books.length) ({ rec: rRec, sum: rSum, prt: rPrt, set: rSet, new() {} })[scr]();
+  if (S.books.length) ({ rec: rRec, sum: rSum, prt: rPrt, set: rSet, new() {}, imp() {} })[scr]();
 }
+/* اسم الفصل، ومعاه المادة لو فيه فصلين بنفس الاسم */
+const label = b => (S.books.some(x => x !== b && x.cls === b.cls) || !b.cls ? [b.cls, b.sub].filter(Boolean).join(' – ') : b.cls) || 'فصل';
 function rRec() {
   const b = B(), ms = months(), cm = ms.find(m => m.ws.includes(week)) || ms[0];
   const done = w => { const a = [0, 1, 2].filter(k => Calc.active(b, S.term, w, k)); return a.length && b.studs.every(s => Calc.weekTotal(b, S.term, w, s.id) !== null); };
@@ -158,7 +161,13 @@ $('#keys').addEventListener('click', e => { const b = e.target.closest('button')
 const on = (s, ev, f) => $(s).addEventListener(ev, f), hit = (e, a) => e.target.closest('[' + a + ']');
 on('#nav', 'click', e => { const b = hit(e, 'data-s'); if (b) show(b.dataset.s); });
 document.addEventListener('click', e => { const b = hit(e, 'data-t'); if (b) { S.term = +b.dataset.t; week = curWeek(); save(); render(); } });
-on('#book', 'change', e => { S.cur = e.target.value; save(); if (scr === 'new') scr = 'rec'; render(); });
+/* أيفون ما بيقفلش الخانة لما تدوس زرار: المكتوب لازم يتحفظ لصاحبها قبل ما الفصل أو الأسبوع يتغيّر */
+document.addEventListener('click', e => { const a = document.activeElement; if (a?.matches('input,textarea') && e.target.closest('button') && !e.target.closest('#keys')) a.blur(); }, true);
+/* نفس الشاشة ونفس الأسبوع، والفصل بس اللي بيتغيّر */
+on('#books', 'click', e => {
+  if (hit(e, 'data-new')) return newForm();
+  const b = hit(e, 'data-b'); if (!b) return; S.cur = b.dataset.b; $('#fillBox').classList.add('hide'); save(); if (scr === 'new') scr = 'rec'; render();
+});
 for (const i of ['#months', '#weeks']) on(i, 'click', e => { const b = hit(e, 'data-w'); if (b) { week = +b.dataset.w; render(); } });
 on('#undo', 'click', () => {
   const u = undo.pop(); if (!u) return; if (!S.books.some(b => b.id === u.b)) return render();
@@ -180,7 +189,7 @@ on('#sumW', 'click', e => { const b = hit(e, 'data-go'); if (b) { week = +b.data
 /* «3 / 2» بالمسافات بتتقلب في العرض من اليمين، فبتتكتب «3/2» */
 const cname = v => v.replace(/([\d٠-٩])\s*\/\s*(?=[\d٠-٩])/g, '$1/').trim();
 const full = d => d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
-const names = t => t.split(/\r?\n/).map(x => x.replace(/^[\s\d٠-٩.\-–)]+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+const names = Names.text;
 function addBook(cls, sub, list) { const b = { id: uid(), cls: cname(cls), sub: sub.trim(), studs: list.map(n => ({ id: uid(), n })), g: {}, x: {} }; S.books.push(b); S.cur = b.id; week = curWeek(); return b; }
 on('#nAdd', 'click', () => { const l = names($('#nNames').value); if (!l.length) return toast('اكتب أسماء الطلبة الأول'); addBook($('#nCls').value, $('#nSub').value, l); save(); $('#nNames').value = $('#nCls').value = $('#nSub').value = ''; show('rec'); });
 on('#nDemo', 'click', () => {
@@ -188,8 +197,9 @@ on('#nDemo', 'click', () => {
   for (let w = 1; w <= Math.min(8, T().weeks); w++) b.g[Calc.key(S.term, w)] = Object.fromEntries(b.studs.map((s, i) => [s.id, [w === 4 ? null : 12 + (i * 3 + w) % 9, 6 + (i + w) % 5, w === 6 && i === 3 ? 'غ' : 7 + (i * w) % 4]]));
   week = Math.min(8, T().weeks); save(); show('rec'); toast('ده فصل للتجربة، امسحه من الإعدادات وقت ما تحب');
 });
-on('#nBack', 'click', () => show('set'));
-on('#eNew', 'click', () => { scr = 'new'; render(); scrollTo(0, 0); });
+function newForm() { if (!$('#nSub').value) $('#nSub').value = B()?.sub || ''; show('new'); }
+on('#nBack', 'click', () => show('rec'));
+on('#eNew', 'click', newForm);
 on('#eCls', 'change', e => { B().cls = cname(e.target.value); save(); render(); });
 on('#eSub', 'change', e => { B().sub = e.target.value.trim(); save(); render(); });
 on('#eNames', 'change', e => { const i = e.target.dataset.n, v = e.target.value.trim(); if (i == null) return; if (!v) { e.target.value = B().studs[i].n; return toast('الاسم ما ينفعش يبقى فاضي'); } B().studs[i].n = v; save(); });
@@ -212,6 +222,64 @@ on('#maxF', 'change', e => {
     if (over) toast('فيه درجات مرصودة أكبر من كده، راجعها الأول'); else if (k === 'x') S.xmax = val; else S.max[k] = val;
   }
   save(); rSet();
+});
+
+/* ---------- الاستيراد من إكسل ---------- */
+let imp = null; // {add: للفصل الحالي ولا فصول جديدة، lists: [{cls, names, extra, note, on}]}
+/* الملف بيتقري في Worker على الجهاز نفسه */
+function readXl(f) {
+  return new Promise(async res => {
+    let w, t; const end = r => { clearTimeout(t); w?.terminate(); res(r); };
+    try {
+      const buf = await f.arrayBuffer(); w = new Worker('xlsx.worker.js'); t = setTimeout(() => end({ error: 'slow' }), 30000);
+      w.onmessage = e => end(e.data); w.onerror = () => end({ error: 'bad' }); w.postMessage(buf, [buf]);
+    } catch (e) { end({ error: 'bad' }); }
+  });
+}
+let addTo = false;
+on('#nXl', 'click', () => { addTo = false; $('#xl').click(); });
+on('#eXl', 'click', () => { addTo = true; $('#xl').click(); });
+on('#xl', 'change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 20e6) return toast('الملف كبير أوي، المفروض يبقى ملف قوايم بس');
+  toast('بيقرا الملف…'); const r = await readXl(f);
+  if (r.error) return toast({ lock: 'الملف عليه كلمة سر، شيلها من الإكسل الأول', slow: 'الملف تقيل ومش راضي يفتح، جرّب ملف فيه القوايم بس' }[r.error] || 'الملف ده ما اتفتحش، اتأكد إنه ملف إكسل');
+  let lists = Names.book(r.sheets).map(l => ({ ...l, cls: cname(l.cls), note: '', on: true }));
+  if (!lists.length) return toast('ما لقيتش أسماء في الملف ده');
+  if (addTo) {
+    const have = new Set(B().studs.map(s => Names.norm(s.n))), one = lists.length === 1;
+    lists = lists.map(l => { const n = l.names.filter(x => !have.has(Names.norm(x))), old = l.names.length - n.length; return { ...l, names: n, note: old ? `${old} موجودين عندك ومش هيتكرروا` : '', on: one || l.cls === B().cls || old > n.length }; }).filter(l => l.names.length);
+    if (!lists.length) return toast('كل الأسماء دي موجودة في الفصل');
+  } else for (const l of lists) if (S.books.some(b => Names.overlap(b.studs.map(s => s.n), l.names) >= 0.8)) { l.on = false; l.note = 'الفصل ده موجود عندك بالفعل'; }
+  imp = { add: addTo, lists }; $('#iSub').value = $('#nSub').value || B()?.sub || ''; $('#toast').classList.remove('on'); rImp(); show('imp');
+});
+function rImp() {
+  const n = imp.lists.length;
+  $('#iT').textContent = imp.add ? `أسماء جديدة لفصل ${label(B())}` : n === 1 ? 'لقيت فصل واحد' : n === 2 ? 'لقيت فصلين' : `لقيت ${n} ${n < 11 ? 'فصول' : 'فصل'}`;
+  $('#iP').textContent = imp.add ? 'راجع الأسماء قبل الإضافة. اللي موجودين عندك ودرجاتهم مش هيتغيروا.' : 'راجع اسم كل فصل وأسماء الطلبة قبل الحفظ، وشيل علامة الصح من أي قايمة مش عايزها.';
+  $('#iS').classList.toggle('hide', imp.add);
+  $('#iL').innerHTML = imp.lists.map((l, i) => `<div class="card"><div class="imp${l.on ? '' : ' no'}"><input type="checkbox" id="io${i}" data-o="${i}"${l.on ? ' checked' : ''} aria-label="إضافة ${esc(l.cls)}">${imp.add ? `<span style="flex:1">${esc(l.cls)}</span>` : `<label class="f">اسم الفصل<input data-c="${i}" value="${esc(l.cls)}" placeholder="مثلاً تانية أول"></label>`}<b>${l.names.length} اسم</b></div>
+   ${l.note ? `<p class="mute">${esc(l.note)}</p>` : ''}${l.extra.length ? `<p class="mute">في صفحات تانية من الملف، ومش في القايمة دي: ${esc(l.extra.slice(0, 5).join('، '))}${l.extra.length > 5 ? ` و${l.extra.length - 5} غيرهم` : ''}</p>` : ''}
+   <details${n === 1 ? ' open' : ''}><summary style="min-height:44px;padding-top:10px;cursor:pointer">مراجعة الأسماء${n === 1 ? '' : `: ${esc(l.names.slice(0, 2).join('، '))}…`}</summary><textarea data-l="${i}" aria-label="أسماء ${esc(l.cls)}">${esc(l.names.join('\n'))}</textarea></details></div>`).join('');
+  iBtn();
+}
+function iBtn() {
+  const l = imp.lists.filter(x => x.on), n = l.reduce((a, x) => a + x.names.length, 0);
+  $('#iOk').disabled = !n; $('#iOk').textContent = imp.add ? `إضافة ${n} اسم` : l.length === 1 ? `إضافة الفصل (${n} اسم)` : l.length === 2 ? `إضافة الفصلين (${n} اسم)` : `إضافة ${l.length} فصول (${n} اسم)`;
+}
+on('#iL', 'change', e => {
+  const el = e.target, d = el.dataset;
+  if (d.o != null) { imp.lists[d.o].on = el.checked; el.parentElement.classList.toggle('no', !el.checked); }
+  if (d.c != null) el.value = imp.lists[d.c].cls = cname(el.value);
+  if (d.l != null) { const l = imp.lists[d.l]; l.names = names(el.value); el.closest('.card').querySelector('b').textContent = l.names.length + ' اسم'; }
+  iBtn();
+});
+on('#iNo', 'click', () => { imp = null; show('rec'); });
+on('#iOk', 'click', () => {
+  const l = imp.lists.filter(x => x.on && x.names.length); if (!l.length) return;
+  if (imp.add) { const n = l.flatMap(x => x.names); B().studs.push(...n.map(x => ({ id: uid(), n: x }))); save(); imp = null; show('set'); return toast('اتضافوا ' + n.length); }
+  const w = week, first = S.books.length, b = l.map(x => addBook(x.cls, $('#iSub').value, x.names))[0]; S.cur = b.id; if (first) week = w;
+  $('#nSub').value = ''; imp = null; save(); show('rec'); toast(l.length === 1 ? 'الفصل اتضاف ✓' : `اتضافوا ${l.length} فصول ✓ بدّل بينهم من فوق`);
 });
 
 /* ---------- النسخة الاحتياطية ---------- */
