@@ -113,7 +113,12 @@ function rSum() {
   $('#sumN').textContent = `المتوسط = مجموع الأسابيع المحسوبة ÷ عددها. القسمة: ` + SHORT.map((a, k) => `${a} ÷ ${r.inc[k].length}`).join('، ') + `. الكسر ${S.thr} أو أكتر بيتجبر لفوق.`;
   marks();
 }
-function rPrt() { $('#pM').innerHTML = months().map((m, i) => `<button class="btn" data-m="${i}">${m.m} <span class="mute">أسبوع ${m.ws[0]}–${m.ws.at(-1)}</span></button>`).join(''); }
+function rPrt() {
+  const v = $('#pW').value; clearFiles();
+  $('#pW').innerHTML = `<option value="all">الترم كله + التجميع</option><option value="sum">كشف التجميع بس</option>` + months().map((m, i) => `<option value="${i}">شهر ${m.m} (أسبوع ${m.ws[0]}–${m.ws.at(-1)})</option>`).join('');
+  $('#pW').value = v; if (!$('#pW').value) $('#pW').value = 'all';
+  $('#pD').textContent = `حفظ PDF لفصل ${label(B())}`; $('#pAll').textContent = `PDF لكل الفصول (${S.books.length})`; $('#pAll').classList.toggle('hide', S.books.length < 2);
+}
 const fld = (id, l, v, a = '') => `<label class="f">${l}<input id="${id}" value="${esc(v)}" ${a}></label>`;
 function rSet() {
   const b = B(), t = T(); $('#eCls').value = b.cls; $('#eSub').value = b.sub; $('#eCnt').textContent = b.studs.length;
@@ -298,30 +303,59 @@ on('#file', 'change', async e => {
 });
 
 /* ---------- الطباعة ---------- */
-function page(title, head1, head2, maxes, rows, wide, note = '') {
-  const b = B(), i = S.info, h = Math.min(6.6, 205 / Math.max(rows.length, 1)), cw = (100 - 4 - wide) / maxes.length;
+/* وصف كشف واحد. الطباعة (page) والـPDF (pdf.js) الاتنين بيرسموا منه، فبيطلعوا زي بعض */
+function sheet(b, title, groups, heads, maxes, rows, wide, note = '') {
+  const i = S.info;
+  return { right: [i.dir, i.adm, i.sch].filter(Boolean), mid: [`سجل رصد درجات فصل ${b.cls}`, title], left: [`مادة / ${b.sub}`, T().name], groups, heads, maxes, rows, wide, note, foot: `معلم المادة / ${i.teacher || ''}`, h: Math.min(6.6, 205 / Math.max(rows.length, 1)) };
+}
+function page(p) {
+  const cw = (100 - 4 - p.wide) / p.maxes.length, br = a => a.map(esc).join('<br>');
   const cls = k => (k.t ? 't ' : '') + (k.e ? 'e' : '');
-  return `<div class="pg" style="--h:${h.toFixed(2)}mm;--nf:${h < 4.6 ? 8 : 10}pt"><div class="ph"><div>${[i.dir, i.adm, i.sch].filter(Boolean).map(esc).join('<br>')}</div><div style="text-align:center">سجل رصد درجات فصل ${esc(b.cls)}<br>${title}</div><div>مادة / ${esc(b.sub)}<br>${T().name}</div></div>
-  <table><colgroup><col style="width:4%"><col style="width:${wide}%">${maxes.map(() => `<col style="width:${cw}%">`).join('')}</colgroup><thead><tr><th rowspan="3" class="e">م</th><th rowspan="3" class="e">الاسم</th>${head1}</tr><tr>${head2.map((x, k) => `<th class="v ${cls(maxes[k])}"><span>${x}</span></th>`).join('')}</tr><tr>${maxes.map(m => `<th class="${cls(m)}">${m.v}</th>`).join('')}</tr></thead>
-  <tbody>${rows.map((r, n) => `<tr><td class="e">${n + 1}</td><td class="nm e">${esc(r.n)}</td>${r.v.map((v, k) => `<td class="${cls(maxes[k])}">${v ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table><div class="ft">معلم المادة / ${esc(i.teacher || '')}${note ? `<span>${note}</span>` : ''}</div></div>`;
+  return `<div class="pg" style="--h:${p.h.toFixed(2)}mm;--nf:${p.h < 4.6 ? 8 : 10}pt"><div class="ph"><div>${br(p.right)}</div><div style="text-align:center">${br(p.mid)}</div><div>${br(p.left)}</div></div>
+  <table><colgroup><col style="width:4%"><col style="width:${p.wide}%">${p.maxes.map(() => `<col style="width:${cw}%">`).join('')}</colgroup><thead><tr><th rowspan="3" class="e">م</th><th rowspan="3" class="e">الاسم</th>${p.groups.map(g => `<th colspan="${g.n}" class="e" style="height:10mm${g.d ? ';font-size:9.5pt' : ''}">${g.t}${g.d ? '<br>' + g.d : ''}</th>`).join('')}</tr><tr>${p.heads.map((x, k) => `<th class="v ${cls(p.maxes[k])}"><span>${x}</span></th>`).join('')}</tr><tr>${p.maxes.map(m => `<th class="${cls(m)}">${m.v}</th>`).join('')}</tr></thead>
+  <tbody>${p.rows.map((r, n) => `<tr><td class="e">${n + 1}</td><td class="nm e">${esc(r.n)}</td>${r.v.map((v, k) => `<td class="${cls(p.maxes[k])}">${v ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table><div class="ft">${esc(p.foot)}${p.note ? `<span>${p.note}</span>` : ''}</div></div>`;
 }
 const m40 = () => S.max.reduce((x, y) => x + y);
-function pMonth(m) {
-  const b = B();
-  return page('عن شهر ' + m.m, m.ws.map(w => `<th colspan="4" class="e" style="font-size:9.5pt;height:10mm">الأسبوع ${w}<br>${full(wDate(w))}</th>`).join(''),
+function pMonth(b, m) {
+  return sheet(b, 'عن شهر ' + m.m, m.ws.map(w => ({ t: `الأسبوع ${w}`, d: full(wDate(w)), n: 4 })),
     m.ws.flatMap(() => [...ACT, 'المجموع']), m.ws.flatMap(() => [...S.max.map(v => ({ v })), { v: m40(), t: 1, e: 1 }]),
     b.studs.map(s => ({ n: s.n, v: m.ws.flatMap(w => [0, 1, 2].map(k => Calc.get(b, S.term, w, s.id, k)).concat(Calc.weekTotal(b, S.term, w, s.id))) })), m.ws.length > 4 ? 23 : 27);
 }
-function pSum() {
-  const t = T(), r = Calc.summary(B(), S.term, t, S.thr);
-  return page('تجميع الدرجات', `<th colspan="4" class="e" style="height:10mm">متوسط ${t.name}</th><th colspan="2" class="e">الاختبارات</th><th class="e"></th>`,
+function pSum(b) {
+  const t = T(), r = Calc.summary(b, S.term, t, S.thr);
+  return sheet(b, 'تجميع الدرجات', [{ t: `متوسط ${t.name}`, n: 4 }, { t: 'الاختبارات', n: 2 }, { t: '', n: 1 }],
     [...ACT, 'المجموع', 'الاختبار الأول', 'الاختبار الثاني', 'الإجمالي'], [...S.max.map(v => ({ v })), { v: m40(), t: 1, e: 1 }, { v: S.xmax }, { v: S.xmax, e: 1 }, { v: m40() + 2 * S.xmax, t: 1, e: 1 }],
     r.rows.map(o => ({ n: o.s.n, v: [...o.avg, o.total, ...o.x, o.all] })), 38, 'عدد الأسابيع: ' + SHORT.map((a, k) => `${a} ${r.inc[k].length}`).join('، '));
 }
-function print_(h) { $('#print').innerHTML = h; const t = document.title; document.title = `كشوف ${B().cls}`.replace(/[\\/:*?"<>|]/g, '-'); setTimeout(() => { window.print(); document.title = t; }, 60); }
-on('#pM', 'click', e => { const b = hit(e, 'data-m'); if (b) print_(pMonth(months()[b.dataset.m])); });
-on('#pS', 'click', () => print_(pSum()));
-on('#pA', 'click', () => print_(months().map(pMonth).join('') + pSum()));
+/* الاختيار: all الترم كله، sum التجميع، ورقم = شهر */
+const picked = b => { const v = $('#pW').value; return v === 'all' ? [...months().map(m => pMonth(b, m)), pSum(b)] : v === 'sum' ? [pSum(b)] : [pMonth(b, months()[v])]; };
+function fname(b) { const v = $('#pW').value; return `${v === 'sum' ? 'تجميع' : 'كشوف'} ${label(b)} - ${v === 'all' || v === 'sum' ? T().name : months()[v].m}`.replace(/[\\/:*?"<>|]/g, '-'); }
+on('#pP', 'click', () => { $('#print').innerHTML = picked(B()).map(page).join(''); const t = document.title; document.title = fname(B()); setTimeout(() => { window.print(); document.title = t; }, 60); });
+
+/* ---------- حفظ PDF ---------- */
+let files = [], busy = false; // [{name, url}]
+function clearFiles() { files.forEach(f => URL.revokeObjectURL(f.url)); files = []; $('#pF').classList.add('hide'); }
+const saveFile = f => { const a = document.createElement('a'); a.href = f.url; a.download = f.name; a.click(); };
+async function toPdf(books) {
+  if (busy) return; busy = true; clearFiles(); const btns = ['#pD', '#pAll', '#pW'].map($); btns.forEach(x => x.disabled = true);
+  try {
+    for (const [i, b] of books.entries()) {
+      toast(books.length > 1 ? `بيجهّز ${i + 1} من ${books.length}…` : 'بيجهّز الملف…'); await new Promise(r => setTimeout(r, 30));
+      let name = fname(b); if (files.some(f => f.name === name + '.pdf')) name += ` (${i + 1})`;
+      files.push({ name: name + '.pdf', url: URL.createObjectURL(await Pdf.make(picked(b), name)) });
+    }
+    // المتصفح بيسأل مرة لما ينزل أكتر من ملف ورا بعض، فالملفات كمان بتظهر في قايمة وكل واحد له زرار
+    $('#pF').innerHTML = `<p><b>${files.length === 1 ? 'الملف نزل في «التنزيلات»' : 'الملفات بتنزل في «التنزيلات»'}</b></p><p class="mute">${files.length === 1 ? 'لو ما نزلش، دوس عليه هنا:' : 'لو المتصفح سأل عن تنزيل أكتر من ملف، دوس «سماح». ولو فيه ملف ما نزلش، دوس عليه هنا:'}</p>` + files.map((f, i) => `<p><button class="btn" data-file="${i}">${esc(f.name)}</button></p>`).join('');
+    $('#pF').classList.remove('hide');
+    for (const f of files) { saveFile(f); await new Promise(r => setTimeout(r, 400)); }
+    toast(files.length === 1 ? 'اتحفظ الملف ✓' : `${files.length} ملفات جاهزة ✓`);
+  } catch (e) { console.error(e); toast('الملف ما اتعملش. جرّب تاني، أو استعمل زرار الطباعة'); }
+  busy = false; btns.forEach(x => x.disabled = false);
+}
+on('#pD', 'click', () => toPdf([B()]));
+on('#pAll', 'click', () => toPdf(S.books));
+on('#pF', 'click', e => { const b = hit(e, 'data-file'); if (b) saveFile(files[b.dataset.file]); });
+on('#pW', 'change', clearFiles);
 
 week = curWeek(); render();
 if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => toast('فيه تحديث للتطبيق ✓ اقفله وافتحه'), { once: true });

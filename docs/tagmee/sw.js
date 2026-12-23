@@ -1,6 +1,6 @@
 /* Service worker – بيتولّد من build.py. VERSION بيتغيّر لوحده مع كل تعديل */
-const VERSION = 'f26e3c6cdf1c';
-const FILES = ["./", "./app.js", "./calc.js", "./icon-192.png", "./icon-512.png", "./index.html", "./manifest.webmanifest", "./names.js", "./pwa.js", "./xlsx.LICENSE.txt", "./xlsx.core.min.js", "./xlsx.worker.js", "../fonts.css", "../fonts/plex-arabic-400.woff2", "../fonts/plex-arabic-500.woff2", "../fonts/plex-arabic-600.woff2", "../fonts/plex-arabic-700.woff2", "../fonts/plex-latin-400.woff2", "../fonts/plex-latin-500.woff2", "../fonts/plex-latin-600.woff2", "../fonts/plex-latin-700.woff2"];
+const VERSION = '1380eb3a48bd';
+const FILES = ["./", "./app.js", "./calc.js", "./icon-192.png", "./icon-512.png", "./index.html", "./manifest.webmanifest", "./names.js", "./pdf.js", "./pwa.js", "./xlsx.LICENSE.txt", "./xlsx.core.min.js", "./xlsx.worker.js", "../fonts.css", "../jspdf.umd.min.js", "../cairo-ttf.js", "../fonts/plex-arabic-400.woff2", "../fonts/plex-arabic-500.woff2", "../fonts/plex-arabic-600.woff2", "../fonts/plex-arabic-700.woff2", "../fonts/plex-latin-400.woff2", "../fonts/plex-latin-500.woff2", "../fonts/plex-latin-600.woff2", "../fonts/plex-latin-700.woff2"];
 const CACHE = 'tagmee-' + VERSION;
 self.addEventListener('install', e => {
   // reload: من غيرها ممكن ياخد ملفات قديمة من كاش المتصفح ويثبّتها على إنها النسخة الجديدة
