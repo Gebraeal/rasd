@@ -8,14 +8,23 @@ const MON = ['يناير', 'فبراير', 'مارس', 'إبريل', 'مايو',
 const INFO = [['dir', 'المديرية'], ['adm', 'الإدارة'], ['sch', 'المدرسة'], ['teacher', 'معلم المادة']];
 const blank = () => ({
   v: 1, info: {}, thr: 0.3, max: [20, 10, 10], xmax: 15, down: false, cur: null, term: 0, books: [],
-  terms: [{ name: 'الترم الأول', start: '2026-09-13', weeks: 17, from: 1, to: 17, ex: [] },
-          { name: 'الترم الثاني', start: '2027-02-06', weeks: 14, from: 1, to: 14, ex: [] }]
+  terms: [{ name: 'الترم الأول', start: '2026-09-13', weeks: 18, from: [1, 1, 1], to: [18, 18, 18], ex: [[], [], []] },
+          { name: 'الترم الثاني', start: '2027-02-06', weeks: 18, from: [1, 1, 1], to: [18, 18, 18], ex: [[], [], []] }]
 });
 let S = load(), scr = 'rec', week = 1, undo = [];
 
 function load() {
-  try { const o = JSON.parse(localStorage.getItem(KEY)); if (valid(o)) return { ...blank(), ...o }; } catch (e) { /* أول مرة */ }
+  try { const o = JSON.parse(localStorage.getItem(KEY)); if (valid(o)) return upgrade({ ...blank(), ...o }); } catch (e) { /* أول مرة */ }
   const s = blank(); if (today() >= '2027-01-23') s.term = 1; return s;
+}
+/* بيانات أول نسخة (from/to واحد لكل الأنشطة، و17/14 أسبوع): بتتحوّل من غير لمس الدرجات */
+function upgrade(o) {
+  o.terms = o.terms.map(t => {
+    if (Array.isArray(t.from)) return t;
+    const full = t.to >= t.weeks, weeks = Math.max(18, t.weeks), three = f => [0, 1, 2].map(f);
+    return { ...t, weeks, from: three(() => t.from), to: three(() => full ? weeks : t.to), ex: three(() => [...(t.ex || [])]) };
+  });
+  return o;
 }
 function valid(o) { return !!o && o.v === 1 && Array.isArray(o.books) && Array.isArray(o.terms) && o.terms.length === 2 && o.books.every(b => b.id && Array.isArray(b.studs) && b.g && b.x); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('الحفظ ما نجحش! احفظ نسخة احتياطية دلوقتي'); } }
@@ -61,6 +70,7 @@ function rRec() {
   const done = w => { const a = [0, 1, 2].filter(k => Calc.active(b, S.term, w, k)); return a.length && b.studs.every(s => Calc.weekTotal(b, S.term, w, s.id) !== null); };
   $('#months').innerHTML = ms.map(m => `<button class="chip${m === cm ? ' on' : ''}" data-w="${m.ws[0]}">${m.m}</button>`).join('');
   $('#weeks').innerHTML = cm.ws.map(w => `<button class="chip${w === week ? ' on' : ''}${done(w) ? ' done' : ''}" data-w="${w}">أسبوع ${w} · ${dm(wDate(w))}</button>`).join('');
+  for (const e of $$('#months .on, #weeks .on')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('#recT').innerHTML = `<thead><tr><th class="i">م</th><th class="n">الاسم</th>${SHORT.map((a, k) => `<th class="c">${a}<small>${S.max[k]}</small></th>`).join('')}<th class="s">المجموع<small>${S.max.reduce((x, y) => x + y)}</small></th></tr></thead><tbody>` +
     b.studs.map((s, i) => `<tr data-sid="${esc(s.id)}"><td class="i">${i + 1}</td><td class="n">${esc(s.n)}</td>${[0, 1, 2].map(k => cell('g', s, k, Calc.get(b, S.term, week, s.id, k), i, `${ACT[k]} ${s.n}`)).join('')}<td class="s"></td></tr>`).join('') + '</tbody>';
   $('#dir').textContent = S.down ? 'التنقل: لتحت' : 'التنقل: بالعرض';
@@ -85,13 +95,12 @@ function marks() {
   }
 }
 function rSum() {
-  const b = B(), t = T(), r = Calc.summary(b, S.term, t, S.thr), n = new Set(r.inc.flat()).size;
+  const b = B(), t = T(), r = Calc.summary(b, S.term, t, S.thr);
   const opt = v => weeksL().map(w => `<option value="${w}"${w === v ? ' selected' : ''}>${w} (${dm(wDate(w))})</option>`).join('');
-  $('#from').innerHTML = opt(t.from); $('#to').innerHTML = opt(t.to);
-  $('#sumT').textContent = n ? `بيتجمع ${n === 1 ? 'أسبوع واحد' : n === 2 ? 'أسبوعين' : n <= 10 ? n + ' أسابيع' : n + ' أسبوع'}` : 'مفيش درجات في الأسابيع دي';
+  $('#acts').innerHTML = SHORT.map((a, k) => `<div class="act"><b>${a}</b><label>من<select id="from${k}" data-f="${k}" aria-label="${a} من أسبوع">${opt(t.from[k])}</select></label><label>لحد<select id="to${k}" data-z="${k}" aria-label="${a} لحد أسبوع">${opt(t.to[k])}</select></label><span class="div">÷ ${r.inc[k].length}</span></div>`).join('');
   const q = [['الترم كله', 1, t.weeks], ...months().map(m => [m.m, m.ws[0], m.ws.at(-1)])];
-  $('#quick').innerHTML = q.map(([l, a, z]) => `<button class="chip${t.from === a && t.to === z ? ' on' : ''}" data-a="${a}" data-z="${z}">${l}</button>`).join('');
-  $('#exc').innerHTML = weeksL().filter(w => w >= t.from && w <= t.to).map(w => `<button class="chip${t.ex.includes(w) ? ' on' : ''}" data-x="${w}" aria-pressed="${t.ex.includes(w)}">أسبوع ${w}</button>`).join('');
+  $('#quick').innerHTML = q.map(([l, a, z]) => `<button class="chip${[0, 1, 2].every(k => t.from[k] === a && t.to[k] === z) ? ' on' : ''}" data-a="${a}" data-z="${z}">${l}</button>`).join('');
+  $('#exc').innerHTML = SHORT.map((a, k) => `<p style="margin-top:10px"><b>${a}</b></p><div class="row">` + weeksL().filter(w => w >= t.from[k] && w <= t.to[k]).map(w => { const x = t.ex[k].includes(w); return `<button class="chip${x ? ' off' : ''}" data-x="${w}" data-k="${k}" aria-pressed="${x}" aria-label="${a} أسبوع ${w}">${w}</button>`; }).join('') + '</div>').join('');
   const by = {}; r.missing.forEach(m => (by[m.w + '|' + m.k] ||= []).push(m.s.n));
   const W = $('#sumW'), ks = Object.keys(by); W.classList.toggle('hide', !ks.length);
   W.innerHTML = '<p><b>فيه درجات ناقصة، ومجموع أصحابها فاضي لحد ما تكتبها:</b></p><div class="row">' + ks.slice(0, 12).map(x => { const [w, k] = x.split('|'); return `<button class="btn" data-go="${w}">أسبوع ${w} ${SHORT[k]}: ${by[x].length === 1 ? esc(by[x][0]) : by[x].length + ' طلبة'}</button>`; }).join('') + (ks.length > 12 ? `<span>و${ks.length - 12} غيرهم</span>` : '') + '</div>';
@@ -107,7 +116,7 @@ function rSet() {
   const b = B(), t = T(); $('#eCls').value = b.cls; $('#eSub').value = b.sub; $('#eCnt').textContent = b.studs.length;
   $('#eNames').innerHTML = b.studs.map((s, i) => `<div class="row" style="flex-wrap:nowrap;margin:6px 0"><span style="width:26px">${i + 1}</span><label class="f"><input id="st${i}" data-n="${i}" value="${esc(s.n)}" aria-label="اسم ${i + 1}"></label><button class="btn red" data-d="${i}" aria-label="مسح ${esc(s.n)}">✕</button></div>`).join('');
   $('#info').innerHTML = INFO.map(([k, l]) => fld('in_' + k, l, S.info[k] || '', `data-i="${k}"`)).join('');
-  $('#termF').innerHTML = fld('tS', 'أول يوم في أول أسبوع', t.start, 'type="date"') + fld('tW', 'عدد أسابيع الترم', t.weeks, 'type="number" min="1" max="30"');
+  $('#termF').innerHTML = fld('tS', 'أول يوم في أول أسبوع', t.start, 'type="date"') + fld('tW', 'عدد أسابيع الترم', t.weeks, 'type="number" min="1" max="30"') + `<p class="mute" style="flex-basis:100%">اكتب أول تاريخ بس، وباقي الأسابيع بتتحسب لوحدها: من ${full(wDate(1))} لحد أسبوع ${t.weeks} يوم ${full(wDate(t.weeks))}.</p>`;
   $('#maxF').innerHTML = SHORT.map((a, k) => fld('m' + k, 'نهاية ' + a, S.max[k], `type="number" min="1" max="99" data-mx="${k}"`)).join('') + fld('mx', 'نهاية الاختبار', S.xmax, 'type="number" min="1" max="99" data-mx="x"') + fld('thr', 'الكسر اللي يتجبر', S.thr, 'type="number" min="0.1" max="1" step="0.1"');
 }
 
@@ -162,15 +171,15 @@ on('#fOk', 'click', () => {
   const l = B().studs.filter(s => !has(Calc.get(B(), S.term, week, s.id, k))).map(s => ({ kind: 'g', t: S.term, w: week, sid: s.id, k, v }));
   if (!l.length) return toast('مفيش خانات فاضية'); change(l); $('#fV').value = ''; $('#fillBox').classList.add('hide'); render(); toast(`اتملت ${l.length} خانة`);
 });
-function range(a, z) { const t = T(); t.from = a; t.to = z; save(); rSum(); }
-on('#from', 'change', e => { const v = +e.target.value; range(v, Math.max(v, T().to)); });
-on('#to', 'change', e => { const v = +e.target.value; range(Math.min(v, T().from), v); });
-on('#quick', 'click', e => { const b = hit(e, 'data-a'); if (b) range(+b.dataset.a, +b.dataset.z); });
-on('#exc', 'click', e => { const b = hit(e, 'data-x'); if (!b) return; const w = +b.dataset.x, x = T().ex; x.includes(w) ? x.splice(x.indexOf(w), 1) : x.push(w); save(); rSum(); });
+function range(ks, a, z) { const t = T(); for (const k of ks) { t.from[k] = a; t.to[k] = z; } save(); rSum(); }
+on('#acts', 'change', e => { const d = e.target.dataset, k = +(d.f ?? d.z), v = +e.target.value, id = e.target.id; d.f != null ? range([k], v, Math.max(v, T().to[k])) : range([k], Math.min(v, T().from[k]), v); $('#' + id).focus(); });
+on('#quick', 'click', e => { const b = hit(e, 'data-a'); if (b) range([0, 1, 2], +b.dataset.a, +b.dataset.z); });
+on('#exc', 'click', e => { const b = hit(e, 'data-x'); if (!b) return; const w = +b.dataset.x, x = T().ex[+b.dataset.k]; x.includes(w) ? x.splice(x.indexOf(w), 1) : x.push(w); save(); rSum(); });
 on('#sumW', 'click', e => { const b = hit(e, 'data-go'); if (b) { week = +b.dataset.go; show('rec'); } });
 
 /* «3 / 2» بالمسافات بتتقلب في العرض من اليمين، فبتتكتب «3/2» */
 const cname = v => v.replace(/([\d٠-٩])\s*\/\s*(?=[\d٠-٩])/g, '$1/').trim();
+const full = d => d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
 const names = t => t.split(/\r?\n/).map(x => x.replace(/^[\s\d٠-٩.\-–)]+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
 function addBook(cls, sub, list) { const b = { id: uid(), cls: cname(cls), sub: sub.trim(), studs: list.map(n => ({ id: uid(), n })), g: {}, x: {} }; S.books.push(b); S.cur = b.id; week = curWeek(); return b; }
 on('#nAdd', 'click', () => { const l = names($('#nNames').value); if (!l.length) return toast('اكتب أسماء الطلبة الأول'); addBook($('#nCls').value, $('#nSub').value, l); save(); $('#nNames').value = $('#nCls').value = $('#nSub').value = ''; show('rec'); });
@@ -192,7 +201,7 @@ on('#info', 'change', e => { S.info[e.target.dataset.i] = e.target.value.trim();
 on('#termF', 'change', e => {
   const t = T();
   if (e.target.id === 'tS') { if (!/^\d{4}-\d\d-\d\d$/.test(e.target.value)) return rSet(); t.start = e.target.value; }
-  else { const n = Math.min(30, Math.max(1, Math.round(+e.target.value) || t.weeks)), full = t.to === t.weeks; t.weeks = n; t.to = full ? n : Math.min(t.to, n); t.from = Math.min(t.from, t.to); }
+  else { const n = Math.min(30, Math.max(1, Math.round(+e.target.value) || t.weeks)), old = t.weeks; t.weeks = n; for (const k of [0, 1, 2]) { t.to[k] = t.to[k] >= old ? n : Math.min(t.to[k], n); t.from[k] = Math.min(t.from[k], t.to[k]); } }
   week = curWeek(); save(); rSet();
 });
 on('#maxF', 'change', e => {
@@ -217,17 +226,16 @@ on('#file', 'change', async e => {
   let o; try { o = JSON.parse(await f.text()); } catch (x) { /* مش JSON */ }
   if (!valid(o)) return toast('الملف ده مش نسخة من تطبيق التجميع');
   if (S.books.length && !confirm('النسخة هتحل محل كل اللي على الجهاز. تكمّل؟')) return;
-  S = { ...blank(), ...o }; undo = []; week = curWeek(); save(); show('rec'); toast('النسخة رجعت ✓');
+  S = upgrade({ ...blank(), ...o }); undo = []; week = curWeek(); save(); show('rec'); toast('النسخة رجعت ✓');
 });
 
 /* ---------- الطباعة ---------- */
-const full = d => d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
-function page(title, head1, head2, maxes, rows, wide) {
+function page(title, head1, head2, maxes, rows, wide, note = '') {
   const b = B(), i = S.info, h = Math.min(6.6, 205 / Math.max(rows.length, 1)), cw = (100 - 4 - wide) / maxes.length;
   const cls = k => (k.t ? 't ' : '') + (k.e ? 'e' : '');
   return `<div class="pg" style="--h:${h.toFixed(2)}mm;--nf:${h < 4.6 ? 8 : 10}pt"><div class="ph"><div>${[i.dir, i.adm, i.sch].filter(Boolean).map(esc).join('<br>')}</div><div style="text-align:center">سجل رصد درجات فصل ${esc(b.cls)}<br>${title}</div><div>مادة / ${esc(b.sub)}<br>${T().name}</div></div>
   <table><colgroup><col style="width:4%"><col style="width:${wide}%">${maxes.map(() => `<col style="width:${cw}%">`).join('')}</colgroup><thead><tr><th rowspan="3" class="e">م</th><th rowspan="3" class="e">الاسم</th>${head1}</tr><tr>${head2.map((x, k) => `<th class="v ${cls(maxes[k])}"><span>${x}</span></th>`).join('')}</tr><tr>${maxes.map(m => `<th class="${cls(m)}">${m.v}</th>`).join('')}</tr></thead>
-  <tbody>${rows.map((r, n) => `<tr><td class="e">${n + 1}</td><td class="nm e">${esc(r.n)}</td>${r.v.map((v, k) => `<td class="${cls(maxes[k])}">${v ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table><div class="ft">معلم المادة / ${esc(i.teacher || '')}</div></div>`;
+  <tbody>${rows.map((r, n) => `<tr><td class="e">${n + 1}</td><td class="nm e">${esc(r.n)}</td>${r.v.map((v, k) => `<td class="${cls(maxes[k])}">${v ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table><div class="ft">معلم المادة / ${esc(i.teacher || '')}${note ? `<span>${note}</span>` : ''}</div></div>`;
 }
 const m40 = () => S.max.reduce((x, y) => x + y);
 function pMonth(m) {
@@ -237,10 +245,10 @@ function pMonth(m) {
     b.studs.map(s => ({ n: s.n, v: m.ws.flatMap(w => [0, 1, 2].map(k => Calc.get(b, S.term, w, s.id, k)).concat(Calc.weekTotal(b, S.term, w, s.id))) })), m.ws.length > 4 ? 23 : 27);
 }
 function pSum() {
-  const t = T(), r = Calc.summary(B(), S.term, t, S.thr), ex = t.ex.filter(w => w >= t.from && w <= t.to).sort((a, b) => a - b);
-  return page(`تجميع من أسبوع ${t.from} لأسبوع ${t.to}${ex.length ? ' (ما عدا ' + ex.join('، ') + ')' : ''}`, `<th colspan="4" class="e" style="height:10mm">متوسط ${t.name}</th><th colspan="2" class="e">الاختبارات</th><th class="e"></th>`,
+  const t = T(), r = Calc.summary(B(), S.term, t, S.thr);
+  return page('تجميع الدرجات', `<th colspan="4" class="e" style="height:10mm">متوسط ${t.name}</th><th colspan="2" class="e">الاختبارات</th><th class="e"></th>`,
     [...ACT, 'المجموع', 'الاختبار الأول', 'الاختبار الثاني', 'الإجمالي'], [...S.max.map(v => ({ v })), { v: m40(), t: 1, e: 1 }, { v: S.xmax }, { v: S.xmax, e: 1 }, { v: m40() + 2 * S.xmax, t: 1, e: 1 }],
-    r.rows.map(o => ({ n: o.s.n, v: [...o.avg, o.total, ...o.x, o.all] })), 38);
+    r.rows.map(o => ({ n: o.s.n, v: [...o.avg, o.total, ...o.x, o.all] })), 38, 'عدد الأسابيع: ' + SHORT.map((a, k) => `${a} ${r.inc[k].length}`).join('، '));
 }
 function print_(h) { $('#print').innerHTML = h; const t = document.title; document.title = `كشوف ${B().cls}`.replace(/[\\/:*?"<>|]/g, '-'); setTimeout(() => { window.print(); document.title = t; }, 60); }
 on('#pM', 'click', e => { const b = hit(e, 'data-m'); if (b) print_(pMonth(months()[b.dataset.m])); });
@@ -248,4 +256,5 @@ on('#pS', 'click', () => print_(pSum()));
 on('#pA', 'click', () => print_(months().map(pMonth).join('') + pSum()));
 
 week = curWeek(); render();
+if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => toast('فيه تحديث للتطبيق ✓ اقفله وافتحه'), { once: true });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js');

@@ -18,9 +18,10 @@ const Calc = (() => {
   };
   /* الكسر اللي يساوي thr أو أكتر يتجبر لفوق */
   const round = (x, thr) => { x = Math.round(x * 1e6) / 1e6; const f = x - Math.floor(x); return Math.floor(x) + (f >= thr - 1e-9 && f > 1e-9 ? 1 : 0); };
+  /* كل نشاط ليه أسابيعه: from و to و ex فيهم قيمة لكل نشاط (تقييم، واجب، مواظبة) */
   const included = (b, t, term, k) => {
     const o = [];
-    for (let w = term.from; w <= Math.min(term.to, term.weeks); w++) if (!term.ex.includes(w) && active(b, t, w, k)) o.push(w);
+    for (let w = term.from[k]; w <= Math.min(term.to[k], term.weeks); w++) if (!term.ex[k].includes(w) && active(b, t, w, k)) o.push(w);
     return o;
   };
   /* ملخص الترم لكل طالب: متوسط كل نشاط، المجموع، الاختبارين، الإجمالي */

@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="../fonts.css">
 <style>
-:root{color-scheme:light;--bg:#f3f6f6;--card:#fff;--ink:#10222a;--mute:#4d626b;--line:#c9d5d8;--main:#0b5563;--soft:#dcedf0;--acc:#ffd24a;--red:#b3261e;--miss:#ffd9d6;--sum:#e6ebec}
+:root{color-scheme:light;--bg:#f3f6f6;--card:#fff;--ink:#10222a;--mute:#4d626b;--line:#c9d5d8;--main:#0b5563;--soft:#dcedf0;--acc:#ffd24a;--red:#b00000;--miss:#ffd9d6;--sum:#e6ebec}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.55 'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;padding-bottom:96px;overflow-x:clip}
@@ -32,6 +32,8 @@ p{margin:6px 0}.mute{color:var(--mute);font-size:14px}
 .chip{border-radius:99px}
 .btn.pri,.chip.on,.seg .on{background:var(--main);border-color:var(--main);color:#fff}
 .chip.done::after{content:' ✓'}
+.chip.off{background:#fff;color:var(--red);border-color:var(--red);text-decoration:line-through}
+.act{display:flex;gap:8px;align-items:center;margin-top:8px}.act>b{flex:0 0 62px}.act label{display:flex;gap:5px;align-items:center;flex:1;font-size:14px;color:var(--mute)}.act select{flex:1;width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:4px 2px;font-weight:600;font-size:16px}@media(max-width:480px){.act{gap:5px}.act>b{flex-basis:54px}.act .div{flex-basis:40px;font-size:17px}.act select{appearance:none;text-align:center}}.act .div{flex:0 0 48px;font-size:19px;font-weight:700;color:var(--red);text-align:center}
 .btn.red{color:var(--red)}
 .btn:disabled{opacity:.45;cursor:default}
 .seg{display:inline-flex;border:1.5px solid var(--main);border-radius:11px;overflow:hidden}
@@ -44,9 +46,9 @@ table.g{border-collapse:collapse;width:100%}
 .g th,.g td{border:1px solid #9fb0b5;text-align:center;padding:0;height:46px}
 .g th{background:var(--soft);font-size:14px;line-height:1.2;padding:6px 2px;font-weight:700}
 .g th small{display:block;font-weight:600;color:var(--mute);font-size:13px}
-.g .n{text-align:start;padding:2px 8px;font-weight:600;line-height:1.3}
+.g td{font-weight:700}.g .n{text-align:center;padding:2px 8px;line-height:1.3}
 .g .i{width:32px;font-size:14px;color:var(--mute)}
-.g .c{width:17%;max-width:90px}.g .s{background:var(--sum);font-weight:700;width:14%;max-width:80px}
+.g .c{width:17%;max-width:90px}.g .s{background:#d9d9d9;color:var(--red);font-weight:700;cursor:default;width:14%;max-width:80px}
 .g input{width:100%;height:45px;border:0;background:transparent;text-align:center;font-size:18px;font-weight:700;border-radius:0}
 .g input:focus{background:#fff6d6;outline:3px solid var(--main);outline-offset:-3px}
 .g td.miss{background:var(--miss)}
@@ -79,9 +81,9 @@ body.typing #keys{display:flex!important}body.typing #nav{display:none}
  .pg thead{border-bottom:1.8pt solid #000}
  .pg .v{height:23mm}.pg .v span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9.5pt;line-height:1.1;display:inline-block;max-height:22mm}
  .pg .e{border-inline-end:1.8pt solid #000}
- .pg .t{background:#d8d8d8}
- .pg .nm{text-align:start;padding-inline-start:1.5mm;white-space:nowrap;font-size:var(--nf,10pt)}
- .pg .ft{font-weight:700;margin-top:3mm}
+ .pg .t{background:#d9d9d9;color:#b00000;font-size:11.5pt}
+ .pg .nm{text-align:center;white-space:nowrap;font-size:var(--nf,10pt)}
+ .pg .ft{display:flex;justify-content:space-between;font-weight:700;margin-top:3mm}
 }
 </style>
 </head>
@@ -111,10 +113,10 @@ body.typing #keys{display:flex!important}body.typing #nav{display:none}
  <section id="s-sum">
   <div class="row"><span class="seg tsel"></span></div>
   <div class="card" style="margin-top:10px">
-   <p class="big" id="sumT"></p>
-   <div class="row"><label class="f">اجمع من أسبوع<select id="from"></select></label><label class="f">لحد أسبوع<select id="to"></select></label></div>
-   <div class="scroll" id="quick" style="margin-top:10px"></div>
-   <details><summary style="min-height:40px;cursor:pointer">استثناء أسابيع من الجمع</summary><div class="row" id="exc"></div></details>
+   <p><b>الأسابيع اللي هتتجمع</b></p>
+   <div class="scroll" id="quick"></div>
+   <div id="acts"></div>
+   <details><summary style="min-height:40px;cursor:pointer">إلغاء أسابيع معينة من نشاط</summary><p class="mute">دوس على رقم الأسبوع يتلغي من النشاط ده بس، ودوس تاني يرجع.</p><div id="exc"></div></details>
   </div>
   <div class="card warn hide" id="sumW"></div>
   <div class="tw"><table class="g" id="sumTb"></table></div>
